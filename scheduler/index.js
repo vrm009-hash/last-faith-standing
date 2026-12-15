@@ -1,4 +1,4 @@
-
+// Cloudflare scheduler deployment
 const ROUND_LENGTH_HOURS = 24;
 
 export default {
