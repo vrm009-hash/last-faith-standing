@@ -2,7 +2,7 @@
   "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
   "name": "last-faith-standing-scheduler",
   "main": "index.js",
-  "compatibility_date": "2026-12-16",
+  "compatibility_date": "2025-01-01",
   "workers_dev": true,
   "triggers": {
     "crons": ["0 * * * *"]
