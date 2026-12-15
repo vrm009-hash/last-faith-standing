@@ -1,9 +1,10 @@
-import GlobalParticipation from "./GlobalParticipation.jsx";
+
 import React, { useState, useEffect } from "react";
 import "./style.css";
 import Arena3D from "./Arena3D.jsx";
 import EliminationAnnouncement from "./EliminationAnnouncement.jsx";
 import ActivityFeed from "./ActivityFeed.jsx";
+import GlobalParticipation from "./GlobalParticipation.jsx";
 
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
@@ -356,6 +357,8 @@ export default function App() {
           </div>
         )}
       </section>
+
+      <GlobalParticipation />
 
       <section id="rankings" className="section ranking-section">
         <div className="section-top">
