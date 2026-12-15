@@ -1,0 +1,17 @@
+
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "last-faith-standing-scheduler",
+  "main": "index.js",
+  "compatibility_date": "2026-12-16",
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lfs-votes-db",
+      "database_id": "e0eb2c18-8235-4b3c-9d6c-60e9e16fc280"
+    }
+  ]
+}
