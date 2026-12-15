@@ -1,32 +1,25 @@
-// Cloudflare scheduler deployment
+
 const ROUND_LENGTH_HOURS = 24;
 
 export default {
   async scheduled(controller, env, ctx) {
     try {
-      const now = new Date();
-      const nowSql = now.toISOString()
-        .slice(0, 19)
-        .replace("T", " ");
-
+      // Only process a round whose scheduled deadline has passed.
       const round = await env.DB.prepare(`
         SELECT id, round_number, ends_at
         FROM game_rounds
         WHERE status = 'active'
+          AND ends_at <= datetime('now')
         ORDER BY round_number DESC
         LIMIT 1
       `).first();
 
       if (!round) {
-        console.log("No active round found.");
+        console.log("No expired active round. Nothing to process.");
         return;
       }
 
-      if (round.ends_at > nowSql) {
-        console.log("Current round has not expired.");
-        return;
-      }
-
+      // Count votes only for factions not previously eliminated.
       const eligible = await env.DB.prepare(`
         SELECT
           f.id,
@@ -41,22 +34,20 @@ export default {
           WHERE e.faction_id = f.id
         )
         GROUP BY f.id
-        ORDER BY votes ASC
+        ORDER BY votes ASC, f.id ASC
       `).bind(round.id).all();
 
-      const factions = eligible.results || [];
-
+      const remainingFactions = eligible.results || [];
       let eliminated = null;
 
-      if (factions.length > 1) {
-        const lowestVotes = Number(factions[0].votes);
+      // Eliminate only one faction if it is uniquely last.
+      if (remainingFactions.length > 1) {
+        const lowestVotes = Number(remainingFactions[0].votes);
 
-        const lowestFactions = factions.filter(
+        const lowestFactions = remainingFactions.filter(
           faction => Number(faction.votes) === lowestVotes
         );
 
-        // Eliminate only when exactly one faction has the
-        // lowest vote total. A tie means no elimination.
         if (lowestFactions.length === 1) {
           eliminated = lowestFactions[0];
         }
@@ -64,11 +55,8 @@ export default {
 
       const nextRoundNumber = round.round_number + 1;
 
-      const nextStart = nowSql;
-      const nextEnd = new Date(
-        now.getTime() + ROUND_LENGTH_HOURS * 60 * 60 * 1000
-      ).toISOString().slice(0, 19).replace("T", " ");
-
+      // All changes below are submitted as one atomic D1 batch.
+      // The conditional statements prevent duplicate processing.
       const statements = [
         env.DB.prepare(`
           UPDATE game_rounds
@@ -76,6 +64,7 @@ export default {
               eliminated_faction_id = ?
           WHERE id = ?
             AND status = 'active'
+            AND ends_at <= datetime('now')
         `).bind(eliminated?.id || null, round.id)
       ];
 
@@ -87,15 +76,32 @@ export default {
               faction_id,
               votes_at_elimination
             )
-            VALUES (?, ?, ?)
+            SELECT ?, ?, ?
+            WHERE EXISTS (
+              SELECT 1
+              FROM game_rounds
+              WHERE id = ?
+                AND status = 'completed'
+                AND eliminated_faction_id = ?
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM faction_eliminations
+              WHERE round_id = ?
+            )
           `).bind(
             round.id,
             eliminated.id,
-            Number(eliminated.votes)
+            Number(eliminated.votes),
+            round.id,
+            eliminated.id,
+            round.id
           )
         );
       }
 
+      // Start the next round at the previous round's exact deadline.
+      // This prevents hourly Cron delays from accumulating over time.
       statements.push(
         env.DB.prepare(`
           INSERT INTO game_rounds (
@@ -104,25 +110,35 @@ export default {
             ends_at,
             status
           )
-          VALUES (?, ?, ?, 'active')
-        `).bind(
-          nextRoundNumber,
-          nextStart,
-          nextEnd
-        )
+          SELECT
+            round_number + 1,
+            ends_at,
+            datetime(ends_at, '+${ROUND_LENGTH_HOURS} hours'),
+            'active'
+          FROM game_rounds
+          WHERE id = ?
+            AND status = 'completed'
+            AND NOT EXISTS (
+              SELECT 1
+              FROM game_rounds next_round
+              WHERE next_round.round_number =
+                game_rounds.round_number + 1
+            )
+        `).bind(round.id)
       );
 
-      await env.DB.batch(statements);
+      const results = await env.DB.batch(statements);
 
       console.log(
-        eliminated
-          ? `Round ${round.round_number} completed. ${eliminated.id} eliminated.`
-          : `Round ${round.round_number} completed. No elimination because of a tie or insufficient factions.`
+        `Round ${round.round_number} processing completed.`,
+        `Elimination: ${eliminated ? eliminated.id : "None (tie or insufficient factions)"}`,
+        `Next round: ${nextRoundNumber}`,
+        `Database operations: ${results.length}`
       );
 
     } catch (error) {
       console.error("Round scheduler failed:", error);
+      throw error;
     }
   }
 };
-
