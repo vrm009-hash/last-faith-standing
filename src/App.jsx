@@ -1,7 +1,7 @@
-
 import React, { useState, useEffect } from "react";
 import "./style.css";
 import Arena3D from "./Arena3D.jsx";
+
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
   { id: "islam", name: "Islam", symbol: "crescent", color: "#65c9a4", tag: "THE CRESCENT" },
@@ -16,7 +16,6 @@ const factions = [
 
 function Emblem({ type }) {
   const metal = `metal-${type}`;
-
   const line = {
     fill: "none",
     stroke: `url(#${metal})`,
@@ -24,7 +23,6 @@ function Emblem({ type }) {
     strokeLinecap: "round",
     strokeLinejoin: "round"
   };
-
   const gold = `url(#${metal})`;
 
   return (
@@ -258,6 +256,14 @@ export default function App() {
           <span className="round">ROUND 01 <i /> DEMO</span>
         </div>
 
+        <div className="arena-visual">
+          <Arena3D />
+          <div className="arena-caption">
+            <span>THE GRAND ARENA</span>
+            <span>NINE FACTIONS · ONE STAGE</span>
+          </div>
+        </div>
+
         <div className="notice">
           <span>✦</span>
           <p>Choose a faction to support in this demonstration. These are game votes, not real-world polling or religious rankings.</p>
@@ -342,3 +348,4 @@ export default function App() {
     </main>
   );
 }
+
