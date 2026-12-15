@@ -419,7 +419,7 @@ export default function App() {
       <footer>
         <div className="footer-brand">LAST FAITH <b>STANDING</b></div>
         <p>A strategy game. Respect for every religion and every person.</p>
-        <small>© 2026 LAST FAITH STANDING · PROTOTYPE</small>
+        <small>© 2026 LAST FAITH STANDING</small>
       </footer>
     </main>
   );
