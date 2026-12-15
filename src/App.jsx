@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import "./style.css";
 import Arena3D from "./Arena3D.jsx";
 import EliminationAnnouncement from "./EliminationAnnouncement.jsx";
+import ActivityFeed from "./ActivityFeed.jsx";
 
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
@@ -265,6 +266,7 @@ export default function App() {
         <div className="nav-links">
           <a href="#arena">THE ARENA</a>
           <a href="#rankings">RANKINGS</a>
+          <a href="#activity">ACTIVITY</a>
         </div>
         <div className="live"><i /> LIVE ARENA</div>
       </nav>
@@ -382,11 +384,23 @@ export default function App() {
         </div>
       </section>
 
+      <section id="activity" className="section">
+        <div className="section-top">
+          <div>
+            <small className="kicker">03 / THE LATEST EVENTS</small>
+            <h2>Inside the Arena</h2>
+          </div>
+          <span className="round">LIVE FEED</span>
+        </div>
+
+        <ActivityFeed />
+      </section>
+
       {eliminated.length > 0 && (
         <section className="section">
           <div className="section-top">
             <div>
-              <small className="kicker">03 / ROUND HISTORY</small>
+              <small className="kicker">04 / ROUND HISTORY</small>
               <h2>Eliminated Factions</h2>
             </div>
             <span className="round">{eliminated.length} ELIMINATED</span>
