@@ -125,6 +125,29 @@ export async function onRequest({ request, env }) {
       );
     }
 
+    // Record each voter once using Cloudflare's country code.
+    // No IP address or precise location is stored.
+    try {
+      const countryCode = request.cf?.country;
+
+      if (
+        typeof countryCode === "string" &&
+        /^[A-Z]{2}$/.test(countryCode) &&
+        countryCode !== "XX"
+      ) {
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO voter_countries
+            (voter_id, country_code)
+          VALUES (?, ?)
+        `).bind(
+          voterId,
+          countryCode
+        ).run();
+      }
+    } catch (countryError) {
+      console.error("Country tracking failed:", countryError);
+    }
+
     // Record the successful vote for the live activity feed.
     try {
       await env.DB.prepare(`
