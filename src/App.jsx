@@ -121,7 +121,8 @@ function Emblem({ type }) {
 export default function App() {
   const [votes, setVotes] = useState([]);
   const [selected, setSelected] = useState("");
-  const [time, setTime] = useState(86400);
+  const [round, setRound] = useState(null);
+  const [now, setNow] = useState(Date.now());
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -149,6 +150,7 @@ export default function App() {
       });
 
       setVotes(merged);
+      setRound(data.round || null);
 
       const previous = factions.find(f => f.id === data.previousVote);
       setSelected(previous ? previous.name : "");
@@ -171,7 +173,7 @@ export default function App() {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTime(t => t > 0 ? t - 1 : 86400);
+      setNow(Date.now());
     }, 1000);
 
     return () => clearInterval(timer);
@@ -180,11 +182,27 @@ export default function App() {
   const sorted = [...votes].sort((a, b) => b.votes - a.votes);
   const total = votes.reduce((sum, f) => sum + f.votes, 0);
 
-  const clock = [
-    Math.floor(time / 3600),
-    Math.floor((time % 3600) / 60),
-    time % 60
-  ].map(n => String(n).padStart(2, "0")).join(":");
+  // SQLite returns UTC as "YYYY-MM-DD HH:MM:SS".
+  // Explicitly append Z so the browser interprets it as UTC.
+  const endTime = round?.ends_at
+    ? Date.parse(`${round.ends_at.replace(" ", "T")}Z`)
+    : null;
+
+  const remaining = endTime
+    ? Math.max(0, Math.ceil((endTime - now) / 1000))
+    : null;
+
+  const clock = remaining === null
+    ? "--:--:--"
+    : [
+        Math.floor(remaining / 3600),
+        Math.floor((remaining % 3600) / 60),
+        remaining % 60
+      ].map(n => String(n).padStart(2, "0")).join(":");
+
+  const roundLabel = round
+    ? `ROUND ${String(round.round_number).padStart(2, "0")}`
+    : "ROUND PENDING";
 
   async function vote(id, name) {
     if (selected || submitting) return;
@@ -218,7 +236,6 @@ export default function App() {
       setSelected(name);
       setMessage("Your vote has been recorded successfully.");
       await loadData();
-
     } catch (error) {
       setMessage("Voting error: " + error.message);
     } finally {
@@ -259,7 +276,7 @@ export default function App() {
             <small className="kicker">01 / THE COMPETITION</small>
             <h2>The Arena</h2>
           </div>
-          <span className="round">ROUND 01 <i /> DEMO</span>
+          <span className="round">{roundLabel} <i /> {round ? "LIVE" : "WAITING"}</span>
         </div>
 
         <Arena3D liveFactions={votes} />
@@ -303,15 +320,17 @@ export default function App() {
 
                 <button
                   onClick={() => vote(f.id, f.name)}
-                  disabled={Boolean(selected) || submitting}
+                  disabled={Boolean(selected) || submitting || !round || remaining === 0}
                 >
                   {selected === f.name
                     ? "VOTE RECORDED ✓"
                     : selected
                       ? "VOTE ALREADY CAST"
-                      : submitting
-                        ? "SUBMITTING..."
-                        : "SUPPORT FACTION"}
+                      : !round || remaining === 0
+                        ? "ROUND CLOSED"
+                        : submitting
+                          ? "SUBMITTING..."
+                          : "SUPPORT FACTION"}
                 </button>
               </article>
             ))}
