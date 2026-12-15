@@ -1,4 +1,4 @@
-
+import GlobalParticipation from "./GlobalParticipation.jsx";
 import React, { useState, useEffect } from "react";
 import "./style.css";
 import Arena3D from "./Arena3D.jsx";
