@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from "react";
+import GlobalGlobe from "./GlobalGlobe.jsx";
 
 const countryNames = new Intl.DisplayNames(["en"], {
   type: "region"
@@ -60,7 +61,9 @@ export default function GlobalParticipation() {
     <section className="section global-participation">
       <div className="section-top">
         <div>
-          <small className="kicker">04 / WORLDWIDE COMMUNITY</small>
+          <small className="kicker">
+            04 / WORLDWIDE COMMUNITY
+          </small>
           <h2>Global Participation</h2>
         </div>
 
@@ -72,14 +75,20 @@ export default function GlobalParticipation() {
       <div className="global-summary">
         <div>
           <small>UNIQUE VOTERS</small>
-          <strong>{data.totalVoters.toLocaleString()}</strong>
+          <strong>
+            {data.totalVoters.toLocaleString()}
+          </strong>
         </div>
 
         <div>
           <small>COUNTRIES</small>
-          <strong>{data.totalCountries.toLocaleString()}</strong>
+          <strong>
+            {data.totalCountries.toLocaleString()}
+          </strong>
         </div>
       </div>
+
+      <GlobalGlobe countries={data.countries} />
 
       {loading && (
         <div className="confirmation">
@@ -104,6 +113,7 @@ export default function GlobalParticipation() {
           const code = country.countryCode;
           const count = Number(country.voterCount) || 0;
           const name = countryNames.of(code) || code;
+
           const percentage = data.totalVoters
             ? (count / data.totalVoters) * 100
             : 0;
@@ -120,8 +130,11 @@ export default function GlobalParticipation() {
 
               <div className="country-info">
                 <strong>{name}</strong>
+
                 <div className="country-progress">
-                  <span style={{ width: `${percentage}%` }} />
+                  <span
+                    style={{ width: `${percentage}%` }}
+                  />
                 </div>
               </div>
 
