@@ -55,24 +55,51 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    const result = await env.DB.prepare(
-      "INSERT OR IGNORE INTO votes (voter_id, faction_id) VALUES (?, ?)"
-    ).bind(voterId, factionId).run();
+    const round = await env.DB.prepare(`
+      SELECT id, round_number
+      FROM game_rounds
+      WHERE status = 'active'
+        AND ends_at > datetime('now')
+      ORDER BY round_number DESC
+      LIMIT 1
+    `).first();
 
-    if (result.meta.changes === 0) {
+    if (!round) {
       return new Response(
-        JSON.stringify({ error: "You have already voted." }),
+        JSON.stringify({ error: "No active round is available." }),
         { status: 409, headers: { "Content-Type": "application/json" } }
       );
     }
 
-    await env.DB.prepare(
-      "UPDATE factions SET votes = votes + 1 WHERE id = ?"
-    ).bind(factionId).run();
+    const result = await env.DB.prepare(`
+      INSERT OR IGNORE INTO game_round_votes
+      (round_id, voter_id, faction_id)
+      VALUES (?, ?, ?)
+    `).bind(round.id, voterId, factionId).run();
+
+    if (result.meta.changes === 0) {
+      return new Response(
+        JSON.stringify({ error: "You have already voted this round." }),
+        { status: 409, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
+    await env.DB.prepare(`
+      UPDATE factions
+      SET votes = votes + 1
+      WHERE id = ?
+    `).bind(factionId).run();
 
     return new Response(
-      JSON.stringify({ success: true }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
+      JSON.stringify({
+        success: true,
+        roundNumber: round.round_number,
+        factionId
+      }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      }
     );
 
   } catch (error) {
@@ -81,7 +108,10 @@ export async function onRequest({ request, env }) {
         error: "Voting failed.",
         details: error.message || String(error)
       }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" }
+      }
     );
   }
 }
