@@ -3,47 +3,16 @@ import React, { useState, useEffect } from "react";
 import "./style.css";
 
 const factions = [
-  { name: "Christianity", symbol: "cross", color: "#d9b66c", votes: 12450, tag: "THE CROSS" },
-  { name: "Islam", symbol: "crescent", color: "#65c9a4", votes: 11820, tag: "THE CRESCENT" },
-  { name: "Hinduism", symbol: "om", color: "#e5a45d", votes: 10980, tag: "THE SACRED SOUND" },
-  { name: "Buddhism", symbol: "wheel", color: "#e4c16d", votes: 8640, tag: "THE DHARMA WHEEL" },
-  { name: "Sikhism", symbol: "khanda", color: "#81b8e8", votes: 6320, tag: "THE KHANDA" },
-  { name: "Judaism", symbol: "star", color: "#83a9ed", votes: 5890, tag: "THE STAR OF DAVID" },
-  { name: "Jainism", symbol: "jain", color: "#df9bc2", votes: 4210, tag: "THE AHIMSA EMBLEM" },
-  { name: "Shinto", symbol: "torii", color: "#dc8c77", votes: 3150, tag: "THE TORII GATE" },
-  { name: "Taoism", symbol: "yin", color: "#a7c995", votes: 2780, tag: "THE TAIJITU" }
+  { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
+  { id: "islam", name: "Islam", symbol: "crescent", color: "#65c9a4", tag: "THE CRESCENT" },
+  { id: "hinduism", name: "Hinduism", symbol: "om", color: "#e5a45d", tag: "THE SACRED SOUND" },
+  { id: "buddhism", name: "Buddhism", symbol: "wheel", color: "#e4c16d", tag: "THE DHARMA WHEEL" },
+  { id: "sikhism", name: "Sikhism", symbol: "khanda", color: "#81b8e8", tag: "THE KHANDA" },
+  { id: "judaism", name: "Judaism", symbol: "star", color: "#83a9ed", tag: "THE STAR OF DAVID" },
+  { id: "jainism", name: "Jainism", symbol: "jain", color: "#df9bc2", tag: "THE AHIMSA EMBLEM" },
+  { id: "shinto", name: "Shinto", symbol: "torii", color: "#dc8c77", tag: "THE TORII GATE" },
+  { id: "taoism", name: "Taoism", symbol: "yin", color: "#a7c995", tag: "THE TAIJITU" }
 ];
-
-function loadVotes() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("lfs_votes_v1"));
-
-    if (
-      Array.isArray(saved) &&
-      saved.length === factions.length &&
-      saved.every(f =>
-        factions.some(original => original.name === f.name) &&
-        Number.isFinite(f.votes) &&
-        f.votes >= 0
-      )
-    ) {
-      return saved;
-    }
-  } catch (error) {
-    console.log("Using default demo votes.");
-  }
-
-  return factions;
-}
-
-function loadSelected() {
-  try {
-    const saved = localStorage.getItem("lfs_selected_v1");
-    return factions.some(f => f.name === saved) ? saved : "";
-  } catch {
-    return "";
-  }
-}
 
 function Emblem({ type }) {
   const metal = `metal-${type}`;
@@ -170,25 +139,43 @@ function Emblem({ type }) {
 }
 
 export default function App() {
-  const [votes, setVotes] = useState(loadVotes);
-  const [selected, setSelected] = useState(loadSelected);
+  const [votes, setVotes] = useState([]);
+  const [selected, setSelected] = useState("");
   const [time, setTime] = useState(86400);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function loadData() {
+    try {
+      const response = await fetch("/api/factions", {
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!response.ok) throw new Error("Could not load votes.");
+
+      const data = await response.json();
+
+      const merged = factions.map(f => {
+        const saved = data.factions.find(item => item.id === f.id);
+        return { ...f, votes: saved ? Number(saved.votes) : 0 };
+      });
+
+      setVotes(merged);
+
+      const previous = factions.find(f => f.id === data.previousVote);
+      setSelected(previous ? previous.name : "");
+    } catch (error) {
+      setMessage("Unable to connect to the voting server. Please refresh.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    try {
-      localStorage.setItem("lfs_votes_v1", JSON.stringify(votes));
-    } catch (error) {
-      console.log("Could not save demo votes.");
-    }
-  }, [votes]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("lfs_selected_v1", selected);
-    } catch (error) {
-      console.log("Could not save vote selection.");
-    }
-  }, [selected]);
+    loadData();
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -207,16 +194,42 @@ export default function App() {
     time % 60
   ].map(n => String(n).padStart(2, "0")).join(":");
 
-  function vote(name) {
-    if (selected) return;
+  async function vote(id, name) {
+    if (selected || submitting) return;
 
-    setVotes(current =>
-      current.map(f =>
-        f.name === name ? { ...f, votes: f.votes + 1 } : f
-      )
-    );
+    setSubmitting(true);
+    setMessage("");
 
-    setSelected(name);
+    try {
+      const response = await fetch("/api/vote", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ factionId: id })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          setMessage("This browser has already voted.");
+          await loadData();
+        } else {
+          setMessage(data.error || "Your vote could not be submitted.");
+        }
+        return;
+      }
+
+      setSelected(name);
+      setMessage("Your vote has been recorded successfully.");
+      await loadData();
+    } catch (error) {
+      setMessage("Connection error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -242,7 +255,7 @@ export default function App() {
 
       <section className="metrics">
         <div><small>COMPETING TRADITIONS</small><strong>09</strong></div>
-        <div><small>DEMO GAME VOTES</small><strong>{total.toLocaleString()}</strong></div>
+        <div><small>RECORDED GAME VOTES</small><strong>{total.toLocaleString()}</strong></div>
         <div><small>ROUND COUNTDOWN</small><strong className="timer">{clock}</strong></div>
       </section>
 
@@ -257,46 +270,61 @@ export default function App() {
 
         <div className="notice">
           <span>✦</span>
-          <p>Choose a faction to support in this demonstration. These are sample votes, not real-world polling or religious rankings.</p>
+          <p>Choose a faction to support in this demonstration. These are game votes, not real-world polling or religious rankings.</p>
         </div>
 
-        {selected && (
-          <div className="confirmation">
-            Your demo vote has been recorded for {selected}.
+        {loading && <div className="confirmation">Connecting to the arena...</div>}
+
+        {message && (
+          <div className="confirmation" role="status">
+            {message}
           </div>
         )}
 
-        <div className="faction-grid">
-          {sorted.map((f, index) => (
-            <article className="faction-card" key={f.name} style={{ "--accent": f.color }}>
-              <div className="card-top">
-                <span>FACTION / 0{index + 1}</span>
-                <span className="gem">✦</span>
-              </div>
+        {selected && (
+          <div className="confirmation">
+            Your vote has been recorded for {selected}.
+          </div>
+        )}
 
-              <div className="medallion">
-                <div className="medallion-inner">
-                  <Emblem type={f.symbol} />
+        {!loading && (
+          <div className="faction-grid">
+            {sorted.map((f, index) => (
+              <article className="faction-card" key={f.id} style={{ "--accent": f.color }}>
+                <div className="card-top">
+                  <span>FACTION / 0{index + 1}</span>
+                  <span className="gem">✦</span>
                 </div>
-              </div>
 
-              <div className="faction-tag">{f.tag}</div>
-              <h3>{f.name}</h3>
+                <div className="medallion">
+                  <div className="medallion-inner">
+                    <Emblem type={f.symbol} />
+                  </div>
+                </div>
 
-              <div className="vote-count">
-                {f.votes.toLocaleString()} <span>DEMO VOTES</span>
-              </div>
+                <div className="faction-tag">{f.tag}</div>
+                <h3>{f.name}</h3>
 
-              <button onClick={() => vote(f.name)} disabled={Boolean(selected)}>
-                {selected === f.name
-                  ? "VOTE RECORDED ✓"
-                  : selected
-                    ? "ROUND LOCKED"
-                    : "SUPPORT FACTION"}
-              </button>
-            </article>
-          ))}
-        </div>
+                <div className="vote-count">
+                  {f.votes.toLocaleString()} <span>GAME VOTES</span>
+                </div>
+
+                <button
+                  onClick={() => vote(f.id, f.name)}
+                  disabled={Boolean(selected) || submitting}
+                >
+                  {selected === f.name
+                    ? "VOTE RECORDED ✓"
+                    : selected
+                      ? "VOTE ALREADY CAST"
+                      : submitting
+                        ? "SUBMITTING..."
+                        : "SUPPORT FACTION"}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section id="rankings" className="section ranking-section">
@@ -305,12 +333,12 @@ export default function App() {
             <small className="kicker">02 / LIVE STANDINGS</small>
             <h2>The Rankings</h2>
           </div>
-          <span className="round">DEMO DATA</span>
+          <span className="round">LIVE DATA</span>
         </div>
 
         <div className="ranking-list">
           {sorted.map((f, i) => (
-            <div className="ranking-row" key={f.name}>
+            <div className="ranking-row" key={f.id}>
               <span className="rank-number">{String(i + 1).padStart(2, "0")}</span>
               <div className="rank-emblem"><Emblem type={f.symbol} /></div>
               <strong>{f.name}</strong>
