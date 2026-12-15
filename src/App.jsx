@@ -273,14 +273,14 @@ export default function App() {
 
       <header className="hero">
         <div className="hero-overline">THE WORLDWIDE STRATEGY EXPERIENCE</div>
-        <h1>ONE WORLD.<br /><span>NINE TRADITIONS.</span></h1>
+        <h1>ONE WORLD.<br /><span>EVERY RELIGION.</span></h1>
         <p>A global strategy game of participation, prediction and daily competition.</p>
         <a href="#arena" className="hero-button">ENTER THE ARENA <span>↗</span></a>
       </header>
 
       <section className="metrics">
         <div>
-          <small>ACTIVE TRADITIONS</small>
+          <small>ACTIVE RELIGIONS</small>
           <strong>{String(activeCount).padStart(2, "0")}</strong>
         </div>
         <div>
@@ -326,7 +326,7 @@ export default function App() {
             {sorted.map((f, index) => (
               <article className="faction-card" key={f.id} style={{ "--accent": f.color }}>
                 <div className="card-top">
-                  <span>FACTION / {String(index + 1).padStart(2, "0")}</span>
+                  <span>RELIGION / {String(index + 1).padStart(2, "0")}</span>
                   <span className="gem">✦</span>
                 </div>
 
@@ -355,7 +355,7 @@ export default function App() {
                         ? "ROUND CLOSED"
                         : submitting
                           ? "SUBMITTING..."
-                          : "SUPPORT FACTION"}
+                          : "SUPPORT RELIGION"}
                 </button>
               </article>
             ))}
@@ -401,7 +401,7 @@ export default function App() {
           <div className="section-top">
             <div>
               <small className="kicker">04 / ROUND HISTORY</small>
-              <h2>Eliminated Factions</h2>
+              <h2>Eliminated Religions</h2>
             </div>
             <span className="round">{eliminated.length} ELIMINATED</span>
           </div>
@@ -424,7 +424,7 @@ export default function App() {
 
       <footer>
         <div className="footer-brand">LAST FAITH <b>STANDING</b></div>
-        <p>A strategy game. Respect for every tradition and every person.</p>
+        <p>A strategy game. Respect for every religion and every person.</p>
         <small>© 2026 LAST FAITH STANDING · PROTOTYPE</small>
       </footer>
     </main>
