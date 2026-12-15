@@ -50,7 +50,6 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    // Confirm the faction exists and has not been eliminated.
     const faction = await env.DB.prepare(`
       SELECT f.id
       FROM factions f
@@ -74,7 +73,6 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    // Find the current round, provided its deadline has not passed.
     const round = await env.DB.prepare(`
       SELECT id, round_number
       FROM game_rounds
@@ -94,7 +92,6 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    // One vote per visitor per round.
     const result = await env.DB.prepare(`
       INSERT OR IGNORE INTO game_round_votes
         (round_id, voter_id, faction_id)
@@ -126,6 +123,23 @@ export async function onRequest({ request, env }) {
           headers: { "Content-Type": "application/json" }
         }
       );
+    }
+
+    // Record the successful vote for the live activity feed.
+    try {
+      await env.DB.prepare(`
+        INSERT INTO game_activity (
+          event_type,
+          faction_id,
+          round_number
+        )
+        VALUES ('vote', ?, ?)
+      `).bind(
+        factionId,
+        round.round_number
+      ).run();
+    } catch (activityError) {
+      console.error("Activity logging failed:", activityError);
     }
 
     return new Response(
