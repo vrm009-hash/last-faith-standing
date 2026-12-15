@@ -1,3 +1,4 @@
+
 export async function onRequestGet({ request, env }) {
   try {
     let voterId = request.headers
@@ -10,29 +11,53 @@ export async function onRequestGet({ request, env }) {
       voterId = crypto.randomUUID().replaceAll("-", "");
     }
 
-    const result = await env.DB.prepare(
-      "SELECT id, name, votes FROM factions ORDER BY votes DESC"
-    ).all();
+    const round = await env.DB.prepare(`
+      SELECT id, round_number, starts_at, ends_at
+      FROM game_rounds
+      WHERE status = 'active'
+        AND ends_at > datetime('now')
+      ORDER BY round_number DESC
+      LIMIT 1
+    `).first();
 
-    const previousVote = await env.DB.prepare(
-      "SELECT faction_id FROM votes WHERE voter_id = ?"
-    ).bind(voterId).first();
+    const result = await env.DB.prepare(`
+      SELECT id, name, votes
+      FROM factions
+      ORDER BY votes DESC
+    `).all();
+
+    let previousVote = null;
+
+    if (round) {
+      const vote = await env.DB.prepare(`
+        SELECT faction_id
+        FROM game_round_votes
+        WHERE round_id = ? AND voter_id = ?
+      `).bind(round.id, voterId).first();
+
+      previousVote = vote?.faction_id || null;
+    }
 
     return new Response(JSON.stringify({
       factions: result.results,
-      previousVote: previousVote?.faction_id || null
+      previousVote,
+      round
     }), {
       headers: {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
         ...(isNewVoter
-          ? { "Set-Cookie": `lfs_voter=${voterId}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000` }
+          ? {
+              "Set-Cookie": `lfs_voter=${voterId}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`
+            }
           : {})
       }
     });
+
   } catch (error) {
     return new Response(JSON.stringify({
-      error: "Unable to load factions."
+      error: "Unable to load factions.",
+      details: error.message
     }), {
       status: 500,
       headers: { "Content-Type": "application/json" }
