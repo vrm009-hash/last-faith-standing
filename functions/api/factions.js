@@ -11,6 +11,7 @@ export async function onRequestGet({ request, env }) {
       voterId = crypto.randomUUID().replaceAll("-", "");
     }
 
+    // Get the current active round.
     const round = await env.DB.prepare(`
       SELECT id, round_number, starts_at, ends_at
       FROM game_rounds
@@ -20,29 +21,40 @@ export async function onRequestGet({ request, env }) {
       LIMIT 1
     `).first();
 
-    let result;
+    // Return only factions that have not been eliminated.
+    let result = await env.DB.prepare(`
+      SELECT
+        f.id,
+        f.name,
+        COUNT(rv.voter_id) AS votes
+      FROM factions f
+      LEFT JOIN game_round_votes rv
+        ON rv.faction_id = f.id
+        AND rv.round_id = ?
+      WHERE NOT EXISTS (
+        SELECT 1
+        FROM faction_eliminations e
+        WHERE e.faction_id = f.id
+      )
+      GROUP BY f.id, f.name
+      ORDER BY votes DESC, f.name ASC
+    `).bind(round?.id || -1).all();
 
-    if (round) {
-      result = await env.DB.prepare(`
-        SELECT
-          f.id,
-          f.name,
-          COUNT(rv.voter_id) AS votes
-        FROM factions f
-        LEFT JOIN game_round_votes rv
-          ON rv.faction_id = f.id
-          AND rv.round_id = ?
-        GROUP BY f.id, f.name
-        ORDER BY votes DESC, f.name ASC
-      `).bind(round.id).all();
-    } else {
-      result = await env.DB.prepare(`
-        SELECT id, name, 0 AS votes
-        FROM factions
-        ORDER BY name ASC
-      `).all();
-    }
+    // Get eliminated factions for the game's history.
+    const eliminatedResult = await env.DB.prepare(`
+      SELECT
+        f.id,
+        f.name,
+        e.votes_at_elimination,
+        e.eliminated_at,
+        r.round_number
+      FROM faction_eliminations e
+      JOIN factions f ON f.id = e.faction_id
+      JOIN game_rounds r ON r.id = e.round_id
+      ORDER BY e.id ASC
+    `).all();
 
+    // Check whether this visitor has already voted this round.
     let previousVote = null;
 
     if (round) {
@@ -57,6 +69,7 @@ export async function onRequestGet({ request, env }) {
 
     return new Response(JSON.stringify({
       factions: result.results,
+      eliminatedFactions: eliminatedResult.results,
       previousVote,
       round
     }), {
