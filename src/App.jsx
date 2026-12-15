@@ -249,8 +249,6 @@ export default function App() {
     }
   }
 
-  const activeCount = votes.length;
-
   return (
     <main>
       <EliminationAnnouncement
@@ -279,10 +277,6 @@ export default function App() {
       </header>
 
       <section className="metrics">
-        <div>
-          <small>ACTIVE RELIGIONS</small>
-          <strong>{String(activeCount).padStart(2, "0")}</strong>
-        </div>
         <div>
           <small>RECORDED GAME VOTES</small>
           <strong>{total.toLocaleString()}</strong>
