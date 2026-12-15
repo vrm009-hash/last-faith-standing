@@ -19,7 +19,19 @@ export default function Arena3D({ liveFactions = [] }) {
   const previousVotes = useRef(null);
   const [pulsingFaction, setPulsingFaction] = useState(null);
 
+  // Only show factions supplied by the server.
+  const activeFactions = liveFactions
+    .map(item => factions.find(f => f.id === item.id))
+    .filter(Boolean);
+
   useEffect(() => {
+    const currentVotes = Object.fromEntries(
+      liveFactions.map(item => [
+        item.id,
+        Number(item.votes) || 0
+      ])
+    );
+
     if (previousVotes.current) {
       const changed = liveFactions.find(item => {
         const old = previousVotes.current[item.id] ?? 0;
@@ -29,13 +41,12 @@ export default function Arena3D({ liveFactions = [] }) {
       if (changed) {
         setPulsingFaction(changed.id);
         const timer = setTimeout(() => setPulsingFaction(null), 1600);
+        previousVotes.current = currentVotes;
         return () => clearTimeout(timer);
       }
     }
 
-    previousVotes.current = Object.fromEntries(
-      liveFactions.map(item => [item.id, Number(item.votes) || 0])
-    );
+    previousVotes.current = currentVotes;
   }, [liveFactions]);
 
   useEffect(() => {
@@ -154,6 +165,7 @@ export default function Arena3D({ liveFactions = [] }) {
 
     for (let i = 0; i < 9; i++) {
       const angle = (i / 9) * Math.PI * 2;
+
       const curve = new THREE.QuadraticBezierCurve3(
         new THREE.Vector3(
           Math.cos(angle) * 2.3, 0, Math.sin(angle) * 2.3
@@ -177,6 +189,7 @@ export default function Arena3D({ liveFactions = [] }) {
     }
 
     const positions = new Float32Array(750 * 3);
+
     for (let i = 0; i < 750; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 24;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 13;
@@ -245,15 +258,18 @@ export default function Arena3D({ liveFactions = [] }) {
 
       scene.traverse(object => {
         object.geometry?.dispose();
+
         if (object.material) {
           const materials = Array.isArray(object.material)
             ? object.material
             : [object.material];
+
           materials.forEach(material => material.dispose());
         }
       });
 
       renderer.dispose();
+
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
@@ -313,7 +329,7 @@ export default function Arena3D({ liveFactions = [] }) {
         <div className="living-arena-world" ref={mountRef} />
 
         <div className="living-arena-heading">
-          <span>THE NINE TRADITIONS</span>
+          <span>THE {activeFactions.length} ACTIVE TRADITIONS</span>
           <span>GLOBAL COMPETITION</span>
         </div>
 
@@ -322,14 +338,18 @@ export default function Arena3D({ liveFactions = [] }) {
           <small>ONE SHARED ARENA</small>
         </div>
 
-        {factions.map((faction, index) => {
-          const angle = (index / 9) * Math.PI * 2 - Math.PI / 2;
+        {activeFactions.map((faction, index) => {
+          const angle =
+            (index / Math.max(activeFactions.length, 1)) *
+            Math.PI * 2 - Math.PI / 2;
+
           const x = 50 + Math.cos(angle) * 43;
           const y = 50 + Math.sin(angle) * 43;
 
           const live = liveFactions.find(
             item => item.id === faction.id
           );
+
           const votes = live ? Number(live.votes) || 0 : 0;
 
           const isLeader =
@@ -356,9 +376,11 @@ export default function Arena3D({ liveFactions = [] }) {
               <div className="faction-orb-symbol">
                 {faction.symbol}
               </div>
+
               <div className="faction-orb-name">
                 {faction.name}
               </div>
+
               <div className="faction-orb-votes">
                 {votes.toLocaleString()} <span>VOTES</span>
               </div>
@@ -367,7 +389,8 @@ export default function Arena3D({ liveFactions = [] }) {
         })}
 
         <div className="living-arena-footer">
-          NINE FACTIONS <span>✦</span> ONE WORLD <span>✦</span> ONE GAME
+          {activeFactions.length} ACTIVE FACTIONS
+          <span>✦</span> ONE WORLD <span>✦</span> ONE GAME
         </div>
       </div>
     </>
