@@ -120,6 +120,7 @@ function Emblem({ type }) {
 
 export default function App() {
   const [votes, setVotes] = useState([]);
+  const [eliminated, setEliminated] = useState([]);
   const [selected, setSelected] = useState("");
   const [round, setRound] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -144,12 +145,18 @@ export default function App() {
         throw new Error("Invalid data received from server");
       }
 
-      const merged = factions.map(f => {
-        const saved = data.factions.find(item => item.id === f.id);
-        return { ...f, votes: saved ? Number(saved.votes) : 0 };
-      });
+      // Build cards only from factions still active on the server.
+      const merged = data.factions.map(saved => {
+        const local = factions.find(f => f.id === saved.id);
+        return local
+          ? { ...local, votes: Number(saved.votes) }
+          : null;
+      }).filter(Boolean);
 
       setVotes(merged);
+      setEliminated(Array.isArray(data.eliminatedFactions)
+        ? data.eliminatedFactions
+        : []);
       setRound(data.round || null);
 
       const previous = factions.find(f => f.id === data.previousVote);
@@ -182,8 +189,6 @@ export default function App() {
   const sorted = [...votes].sort((a, b) => b.votes - a.votes);
   const total = votes.reduce((sum, f) => sum + f.votes, 0);
 
-  // SQLite returns UTC as "YYYY-MM-DD HH:MM:SS".
-  // Explicitly append Z so the browser interprets it as UTC.
   const endTime = round?.ends_at
     ? Date.parse(`${round.ends_at.replace(" ", "T")}Z`)
     : null;
@@ -243,6 +248,8 @@ export default function App() {
     }
   }
 
+  const activeCount = votes.length;
+
   return (
     <main>
       <nav className="nav">
@@ -265,9 +272,18 @@ export default function App() {
       </header>
 
       <section className="metrics">
-        <div><small>COMPETING TRADITIONS</small><strong>09</strong></div>
-        <div><small>RECORDED GAME VOTES</small><strong>{total.toLocaleString()}</strong></div>
-        <div><small>ROUND COUNTDOWN</small><strong className="timer">{clock}</strong></div>
+        <div>
+          <small>ACTIVE TRADITIONS</small>
+          <strong>{String(activeCount).padStart(2, "0")}</strong>
+        </div>
+        <div>
+          <small>RECORDED GAME VOTES</small>
+          <strong>{total.toLocaleString()}</strong>
+        </div>
+        <div>
+          <small>ROUND COUNTDOWN</small>
+          <strong className="timer">{clock}</strong>
+        </div>
       </section>
 
       <section id="arena" className="section">
@@ -276,7 +292,9 @@ export default function App() {
             <small className="kicker">01 / THE COMPETITION</small>
             <h2>The Arena</h2>
           </div>
-          <span className="round">{roundLabel} <i /> {round ? "LIVE" : "WAITING"}</span>
+          <span className="round">
+            {roundLabel} <i /> {round ? "LIVE" : "WAITING"}
+          </span>
         </div>
 
         <Arena3D liveFactions={votes} />
@@ -301,7 +319,7 @@ export default function App() {
             {sorted.map((f, index) => (
               <article className="faction-card" key={f.id} style={{ "--accent": f.color }}>
                 <div className="card-top">
-                  <span>FACTION / 0{index + 1}</span>
+                  <span>FACTION / {String(index + 1).padStart(2, "0")}</span>
                   <span className="gem">✦</span>
                 </div>
 
@@ -358,6 +376,32 @@ export default function App() {
           ))}
         </div>
       </section>
+
+      {eliminated.length > 0 && (
+        <section className="section">
+          <div className="section-top">
+            <div>
+              <small className="kicker">03 / ROUND HISTORY</small>
+              <h2>Eliminated Factions</h2>
+            </div>
+            <span className="round">{eliminated.length} ELIMINATED</span>
+          </div>
+
+          <div className="ranking-list">
+            {eliminated.map((item, index) => (
+              <div className="ranking-row" key={item.id}>
+                <span className="rank-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <strong>{item.name}</strong>
+                <span className="rank-votes">
+                  ROUND {String(item.round_number).padStart(2, "0")}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <footer>
         <div className="footer-brand">LAST FAITH <b>STANDING</b></div>
