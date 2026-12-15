@@ -4,8 +4,9 @@
   "name": "last-faith-standing-scheduler",
   "main": "index.js",
   "compatibility_date": "2026-12-16",
+  "workers_dev": true,
   "triggers": {
-    "crons": ["* * * * *"]
+    "crons": ["0 * * * *"]
   },
   "d1_databases": [
     {
