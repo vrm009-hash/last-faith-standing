@@ -49,6 +49,10 @@ const countryCoordinates = {
   PL: [51.9, 19.1]
 };
 
+// NASA Blue Marble-derived Earth texture distributed by Three Globe.
+const EARTH_TEXTURE_URL =
+  "https://unpkg.com/three-globe@2.27.4/example/img/earth-blue-marble.jpg";
+
 function getPosition(latitude, longitude, radius) {
   const phi = (90 - latitude) * Math.PI / 180;
   const theta = (longitude + 180) * Math.PI / 180;
@@ -60,73 +64,93 @@ function getPosition(latitude, longitude, radius) {
   );
 }
 
+function clearMarkers(group) {
+  while (group.children.length) {
+    const child = group.children[0];
+    group.remove(child);
+
+    child.geometry?.dispose();
+
+    if (child.material) {
+      const materials = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
+
+      materials.forEach(material => material.dispose());
+    }
+  }
+}
+
+function updateMarkers(group, countries) {
+  clearMarkers(group);
+
+  countries.forEach(country => {
+    const code = country.countryCode;
+    const coordinates = countryCoordinates[code];
+    const count = Number(country.voterCount) || 0;
+
+    if (!coordinates || count <= 0) return;
+
+    const position = getPosition(
+      coordinates[0],
+      coordinates[1],
+      2.015
+    );
+
+    // Small gold point on the actual globe surface.
+    const marker = new THREE.Mesh(
+      new THREE.SphereGeometry(0.025, 16, 16),
+      new THREE.MeshBasicMaterial({
+        color: "#ffe3a0"
+      })
+    );
+
+    marker.position.copy(position);
+    group.add(marker);
+
+    // Fine gold ring around the participant location.
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.047, 0.003, 8, 32),
+      new THREE.MeshBasicMaterial({
+        color: "#ffd477",
+        transparent: true,
+        opacity: 0.9
+      })
+    );
+
+    halo.position.copy(position);
+
+    halo.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 0, 1),
+      position.clone().normalize()
+    );
+
+    group.add(halo);
+  });
+}
+
 export default function GlobalGlobe({ countries = [] }) {
   const mountRef = useRef(null);
   const markerGroupRef = useRef(null);
+  const countriesRef = useRef(countries);
 
+  // Keep the latest country data available to the 3D scene.
+  countriesRef.current = countries;
+
+  // Refresh country markers whenever participation data changes.
   useEffect(() => {
-    const group = markerGroupRef.current;
-    if (!group) return;
+    if (!markerGroupRef.current) return;
 
-    while (group.children.length) {
-      const child = group.children[0];
-      group.remove(child);
-      child.geometry?.dispose();
-
-      if (child.material) {
-        child.material.dispose();
-      }
-    }
-
-    countries.forEach(country => {
-      const code = country.countryCode;
-      const coordinates = countryCoordinates[code];
-      const count = Number(country.voterCount) || 0;
-
-      // Only show markers for countries with known coordinates
-      // and actual recorded participants.
-      if (!coordinates || count <= 0) return;
-
-      const position = getPosition(
-        coordinates[0],
-        coordinates[1],
-        2.045
-      );
-
-      const marker = new THREE.Mesh(
-        new THREE.SphereGeometry(0.045, 16, 16),
-        new THREE.MeshStandardMaterial({
-          color: "#ffe3a0",
-          emissive: "#ffb83f",
-          emissiveIntensity: 3
-        })
-      );
-
-      marker.position.copy(position);
-      group.add(marker);
-
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.085, 0.009, 8, 32),
-        new THREE.MeshBasicMaterial({
-          color: "#ffd477",
-          transparent: true,
-          opacity: 0.9
-        })
-      );
-
-      halo.position.copy(position);
-      halo.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 0, 1),
-        position.clone().normalize()
-      );
-
-      group.add(halo);
-    });
+    updateMarkers(markerGroupRef.current, countries);
   }, [countries]);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+
+    let disposed = false;
+    let animationId;
+    let earthTexture = null;
 
     const scene = new THREE.Scene();
 
@@ -137,7 +161,7 @@ export default function GlobalGlobe({ countries = [] }) {
       100
     );
 
-    camera.position.set(0, 0, 7.2);
+    camera.position.set(0, 0, 6.5);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -145,7 +169,7 @@ export default function GlobalGlobe({ countries = [] }) {
     });
 
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, 2)
+      Math.min(window.devicePixelRatio || 1, 1.5)
     );
 
     renderer.setSize(
@@ -155,113 +179,108 @@ export default function GlobalGlobe({ countries = [] }) {
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.toneMappingExposure = 1.15;
 
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight("#8aa9e8", 1.7));
-
-    const goldLight = new THREE.PointLight(
-      "#ffc66e",
-      65,
-      20
+    // Natural sunlight and soft fill lighting.
+    scene.add(
+      new THREE.AmbientLight("#ffffff", 1.15)
     );
 
-    goldLight.position.set(3, 3, 5);
-    scene.add(goldLight);
-
-    const blueLight = new THREE.PointLight(
-      "#2769ff",
-      90,
-      20
+    const sunlight = new THREE.DirectionalLight(
+      "#ffffff",
+      2.2
     );
 
-    blueLight.position.set(-4, -2, -4);
-    scene.add(blueLight);
+    sunlight.position.set(4, 2, 5);
+    scene.add(sunlight);
+
+    const softBlueLight = new THREE.DirectionalLight(
+      "#8ebdff",
+      0.45
+    );
+
+    softBlueLight.position.set(-4, -1, -3);
+    scene.add(softBlueLight);
 
     const world = new THREE.Group();
     scene.add(world);
 
+    // Real satellite-based Blue Marble surface texture.
+    const earthMaterial = new THREE.MeshPhongMaterial({
+      color: "#ffffff",
+      shininess: 9,
+      specular: new THREE.Color("#26384b")
+    });
+
     const globe = new THREE.Mesh(
-      new THREE.SphereGeometry(2, 72, 72),
-      new THREE.MeshPhysicalMaterial({
-        color: "#123c70",
-        metalness: 0.35,
-        roughness: 0.4,
-        emissive: "#061c42",
-        emissiveIntensity: 0.65,
-        clearcoat: 1,
-        clearcoatRoughness: 0.2
-      })
+      new THREE.SphereGeometry(2, 128, 128),
+      earthMaterial
     );
 
     world.add(globe);
 
-    const grid = new THREE.Mesh(
-      new THREE.SphereGeometry(2.018, 32, 24),
-      new THREE.MeshBasicMaterial({
-        color: "#65baff",
-        wireframe: true,
-        transparent: true,
-        opacity: 0.17
-      })
+    // Load the real Earth image.
+    const textureLoader = new THREE.TextureLoader();
+
+    textureLoader.load(
+      EARTH_TEXTURE_URL,
+
+      texture => {
+        if (disposed) {
+          texture.dispose();
+          return;
+        }
+
+        earthTexture = texture;
+        texture.colorSpace = THREE.SRGBColorSpace;
+
+        earthMaterial.map = texture;
+        earthMaterial.needsUpdate = true;
+      },
+
+      undefined,
+
+      error => {
+        console.error("Could not load Earth texture:", error);
+      }
     );
 
-    world.add(grid);
-
+    // Country markers stay attached to the rotating globe.
     const markerGroup = new THREE.Group();
     world.add(markerGroup);
+
     markerGroupRef.current = markerGroup;
 
+    updateMarkers(markerGroup, countriesRef.current);
+
+    // A subtle atmospheric edge.
     const atmosphere = new THREE.Mesh(
-      new THREE.SphereGeometry(2.12, 64, 64),
+      new THREE.SphereGeometry(2.075, 96, 96),
       new THREE.MeshBasicMaterial({
-        color: "#438cff",
+        color: "#73aaff",
         transparent: true,
-        opacity: 0.055,
-        side: THREE.BackSide
+        opacity: 0.11,
+        side: THREE.BackSide,
+        depthWrite: false
       })
     );
 
     world.add(atmosphere);
 
-    const orbit = new THREE.Mesh(
-      new THREE.TorusGeometry(2.75, 0.018, 10, 120),
-      new THREE.MeshBasicMaterial({
-        color: "#d9ad62",
-        transparent: true,
-        opacity: 0.7
-      })
-    );
+    // Small, restrained background stars.
+    const starPositions = new Float32Array(350 * 3);
 
-    orbit.rotation.x = 1.1;
-    orbit.rotation.y = 0.25;
-    scene.add(orbit);
-
-    const secondOrbit = new THREE.Mesh(
-      new THREE.TorusGeometry(3.05, 0.012, 10, 120),
-      new THREE.MeshBasicMaterial({
-        color: "#438cff",
-        transparent: true,
-        opacity: 0.55
-      })
-    );
-
-    secondOrbit.rotation.x = 0.8;
-    secondOrbit.rotation.y = -0.5;
-    scene.add(secondOrbit);
-
-    const starPositions = new Float32Array(450 * 3);
-
-    for (let i = 0; i < 450; i++) {
+    for (let i = 0; i < 350; i++) {
       starPositions[i * 3] =
-        (Math.random() - 0.5) * 18;
+        (Math.random() - 0.5) * 16;
 
       starPositions[i * 3 + 1] =
-        (Math.random() - 0.5) * 12;
+        (Math.random() - 0.5) * 11;
 
       starPositions[i * 3 + 2] =
-        (Math.random() - 0.5) * 15;
+        (Math.random() - 0.5) * 12;
     }
 
     const starGeometry = new THREE.BufferGeometry();
@@ -274,33 +293,36 @@ export default function GlobalGlobe({ countries = [] }) {
     const stars = new THREE.Points(
       starGeometry,
       new THREE.PointsMaterial({
-        color: "#e8d5aa",
-        size: 0.035,
+        color: "#d9e5fa",
+        size: 0.018,
         transparent: true,
-        opacity: 0.8
+        opacity: 0.65,
+        sizeAttenuation: true
       })
     );
 
     scene.add(stars);
 
+    // A slight natural axial tilt.
+    world.rotation.z = -0.12;
+
     const clock = new THREE.Clock();
-    let animationId;
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
 
       const time = clock.getElapsedTime();
 
-      world.rotation.y = time * 0.12;
-      orbit.rotation.z = time * 0.09;
-      secondOrbit.rotation.z = -time * 0.07;
-      stars.rotation.y = time * 0.008;
+      // Slow, continuous rotation.
+      world.rotation.y = time * 0.055;
+      stars.rotation.y = time * 0.004;
 
       renderer.render(scene, camera);
     };
 
     animate();
 
+    // Responsive resizing for mobile and desktop.
     const resize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
@@ -317,6 +339,8 @@ export default function GlobalGlobe({ countries = [] }) {
     observer.observe(container);
 
     return () => {
+      disposed = true;
+
       cancelAnimationFrame(animationId);
       observer.disconnect();
 
@@ -334,6 +358,8 @@ export default function GlobalGlobe({ countries = [] }) {
         }
       });
 
+      earthTexture?.dispose();
+
       renderer.dispose();
 
       if (container.contains(renderer.domElement)) {
@@ -346,6 +372,7 @@ export default function GlobalGlobe({ countries = [] }) {
     <div className="global-globe-shell">
       <div className="global-globe-caption">
         <span>LIVE WORLD NETWORK</span>
+
         <span className="global-globe-status">
           <i /> CONNECTED
         </span>
