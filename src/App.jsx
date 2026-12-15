@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from "react";
 import "./style.css";
 import Arena3D from "./Arena3D.jsx";
+import EliminationAnnouncement from "./EliminationAnnouncement.jsx";
 
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
@@ -145,7 +146,6 @@ export default function App() {
         throw new Error("Invalid data received from server");
       }
 
-      // Build cards only from factions still active on the server.
       const merged = data.factions.map(saved => {
         const local = factions.find(f => f.id === saved.id);
         return local
@@ -252,6 +252,11 @@ export default function App() {
 
   return (
     <main>
+      <EliminationAnnouncement
+        eliminatedFactions={eliminated}
+        round={round}
+      />
+
       <nav className="nav">
         <a className="brand" href="#">
           <span className="brand-mark">L</span>
