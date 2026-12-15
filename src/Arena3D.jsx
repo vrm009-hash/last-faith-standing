@@ -1,5 +1,5 @@
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 const factions = [
@@ -16,6 +16,27 @@ const factions = [
 
 export default function Arena3D({ liveFactions = [] }) {
   const mountRef = useRef(null);
+  const previousVotes = useRef(null);
+  const [pulsingFaction, setPulsingFaction] = useState(null);
+
+  useEffect(() => {
+    if (previousVotes.current) {
+      const changed = liveFactions.find(item => {
+        const old = previousVotes.current[item.id] ?? 0;
+        return Number(item.votes) > old;
+      });
+
+      if (changed) {
+        setPulsingFaction(changed.id);
+        const timer = setTimeout(() => setPulsingFaction(null), 1600);
+        return () => clearTimeout(timer);
+      }
+    }
+
+    previousVotes.current = Object.fromEntries(
+      liveFactions.map(item => [item.id, Number(item.votes) || 0])
+    );
+  }, [liveFactions]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -56,7 +77,6 @@ export default function Arena3D({ liveFactions = [] }) {
     blueLight.position.set(-6, 2, -5);
     scene.add(blueLight);
 
-    // Central world
     const world = new THREE.Group();
 
     const globe = new THREE.Mesh(
@@ -72,7 +92,6 @@ export default function Arena3D({ liveFactions = [] }) {
     );
     world.add(globe);
 
-    // Glowing world grid
     const grid = new THREE.Mesh(
       new THREE.SphereGeometry(2.19, 24, 16),
       new THREE.MeshBasicMaterial({
@@ -84,7 +103,6 @@ export default function Arena3D({ liveFactions = [] }) {
     );
     world.add(grid);
 
-    // Central golden core
     const core = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.48, 2),
       new THREE.MeshStandardMaterial({
@@ -96,26 +114,15 @@ export default function Arena3D({ liveFactions = [] }) {
       })
     );
     world.add(core);
-
     scene.add(world);
 
-    // Orbital rings
-    const ringMaterials = [
+    const orbit1 = new THREE.Mesh(
+      new THREE.TorusGeometry(3.2, 0.035, 12, 120),
       new THREE.MeshBasicMaterial({
         color: "#e6b85d",
         transparent: true,
         opacity: 0.85
-      }),
-      new THREE.MeshBasicMaterial({
-        color: "#438cff",
-        transparent: true,
-        opacity: 0.7
       })
-    ];
-
-    const orbit1 = new THREE.Mesh(
-      new THREE.TorusGeometry(3.2, 0.035, 12, 120),
-      ringMaterials[0]
     );
     orbit1.rotation.x = 1.1;
     orbit1.rotation.y = 0.25;
@@ -123,7 +130,11 @@ export default function Arena3D({ liveFactions = [] }) {
 
     const orbit2 = new THREE.Mesh(
       new THREE.TorusGeometry(3.7, 0.025, 12, 120),
-      ringMaterials[1]
+      new THREE.MeshBasicMaterial({
+        color: "#438cff",
+        transparent: true,
+        opacity: 0.7
+      })
     );
     orbit2.rotation.x = 0.8;
     orbit2.rotation.y = -0.5;
@@ -131,59 +142,42 @@ export default function Arena3D({ liveFactions = [] }) {
 
     const orbit3 = new THREE.Mesh(
       new THREE.TorusGeometry(4.3, 0.018, 12, 120),
-      ringMaterials[0]
+      new THREE.MeshBasicMaterial({
+        color: "#e6b85d",
+        transparent: true,
+        opacity: 0.7
+      })
     );
     orbit3.rotation.x = 1.35;
     orbit3.rotation.y = 0.8;
     scene.add(orbit3);
 
-    // Energy links between the world and nine factions
-    const links = [];
-
     for (let i = 0; i < 9; i++) {
       const angle = (i / 9) * Math.PI * 2;
-      const radius = 5.2;
-
-      const start = new THREE.Vector3(
-        Math.cos(angle) * 2.3,
-        0,
-        Math.sin(angle) * 2.3
-      );
-
-      const end = new THREE.Vector3(
-        Math.cos(angle) * radius,
-        0,
-        Math.sin(angle) * radius
-      );
-
       const curve = new THREE.QuadraticBezierCurve3(
-        start,
         new THREE.Vector3(
-          Math.cos(angle) * 3.8,
-          0.7,
-          Math.sin(angle) * 3.8
+          Math.cos(angle) * 2.3, 0, Math.sin(angle) * 2.3
         ),
-        end
+        new THREE.Vector3(
+          Math.cos(angle) * 3.8, 0.7, Math.sin(angle) * 3.8
+        ),
+        new THREE.Vector3(
+          Math.cos(angle) * 5.2, 0, Math.sin(angle) * 5.2
+        )
       );
 
-      const line = new THREE.Mesh(
+      scene.add(new THREE.Mesh(
         new THREE.TubeGeometry(curve, 32, 0.018, 6, false),
         new THREE.MeshBasicMaterial({
           color: i % 2 === 0 ? "#d9ad62" : "#477dff",
           transparent: true,
           opacity: 0.65
         })
-      );
-
-      scene.add(line);
-      links.push(line);
+      ));
     }
 
-    // Floating energy particles
-    const particleCount = 750;
-    const positions = new Float32Array(particleCount * 3);
-
-    for (let i = 0; i < particleCount; i++) {
+    const positions = new Float32Array(750 * 3);
+    for (let i = 0; i < 750; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 24;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 13;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 24;
@@ -204,29 +198,27 @@ export default function Arena3D({ liveFactions = [] }) {
         opacity: 0.8
       })
     );
-
     scene.add(particles);
 
-    // Animation
     const clock = new THREE.Clock();
     let animationId;
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
-      const time = clock.getElapsedTime();
+      const t = clock.getElapsedTime();
 
-      globe.rotation.y = time * 0.12;
-      grid.rotation.y = -time * 0.09;
-      core.rotation.y = time * 0.6;
+      globe.rotation.y = t * 0.12;
+      grid.rotation.y = -t * 0.09;
+      core.rotation.y = t * 0.6;
 
-      orbit1.rotation.z = time * 0.13;
-      orbit2.rotation.z = -time * 0.1;
-      orbit3.rotation.z = time * 0.07;
+      orbit1.rotation.z = t * 0.13;
+      orbit2.rotation.z = -t * 0.1;
+      orbit3.rotation.z = t * 0.07;
 
-      particles.rotation.y = time * 0.009;
+      particles.rotation.y = t * 0.009;
 
-      camera.position.x = Math.sin(time * 0.16) * 0.45;
-      camera.position.y = 5 + Math.sin(time * 0.22) * 0.2;
+      camera.position.x = Math.sin(t * 0.16) * 0.45;
+      camera.position.y = 5 + Math.sin(t * 0.22) * 0.2;
       camera.lookAt(0, 0, 0);
 
       renderer.render(scene, camera);
@@ -253,75 +245,131 @@ export default function Arena3D({ liveFactions = [] }) {
 
       scene.traverse(object => {
         object.geometry?.dispose();
-
         if (object.material) {
           const materials = Array.isArray(object.material)
             ? object.material
             : [object.material];
-
           materials.forEach(material => material.dispose());
         }
       });
 
       renderer.dispose();
-
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
     };
   }, []);
 
+  const leader = liveFactions.reduce((best, item) =>
+    !best || Number(item.votes) > Number(best.votes) ? item : best,
+    null
+  );
+
   return (
-    <div className="living-arena">
-      <div className="living-arena-world" ref={mountRef} />
+    <>
+      <style>{`
+        .faction-orb {
+          transition: box-shadow .35s ease, border-color .35s ease;
+        }
 
-      <div className="living-arena-heading">
-        <span>THE NINE TRADITIONS</span>
-        <span>GLOBAL COMPETITION</span>
-      </div>
+        .faction-orb.is-leading {
+          border-color: #ffe09a;
+          box-shadow:
+            0 0 12px #ffc65e,
+            0 0 32px #ffc65e99,
+            inset 0 0 25px #ffc65e33;
+          animation: leaderGlow 2s ease-in-out infinite;
+        }
 
-      <div className="living-arena-center-label">
-        <span>THE WORLD</span>
-        <small>ONE SHARED ARENA</small>
-      </div>
+        .faction-orb.just-voted .faction-orb-symbol {
+          animation: votePulse .8s ease-in-out 2;
+        }
 
-      {factions.map((faction, index) => {
-        const angle = (index / 9) * Math.PI * 2 - Math.PI / 2;
-        const x = 50 + Math.cos(angle) * 43;
-        const y = 50 + Math.sin(angle) * 43;
+        @keyframes votePulse {
+          0%, 100% {
+            transform: scale(1);
+            box-shadow: 0 0 18px #d9a44155;
+          }
+          50% {
+            transform: scale(1.35);
+            box-shadow: 0 0 35px #ffe19b;
+          }
+        }
 
-        const live = liveFactions.find(
-          item => item.id === faction.id
-        );
+        @keyframes leaderGlow {
+          0%, 100% { filter: brightness(1); }
+          50% { filter: brightness(1.35); }
+        }
 
-        const votes = live ? Number(live.votes) || 0 : 0;
+        @media (prefers-reduced-motion: reduce) {
+          .faction-orb.is-leading,
+          .faction-orb.just-voted .faction-orb-symbol {
+            animation: none;
+          }
+        }
+      `}</style>
 
-        return (
-          <div
-            className="faction-orb"
-            key={faction.id}
-            style={{
-              left: `${x}%`,
-              top: `${y}%`,
-              "--orb-delay": `${index * 0.18}s`
-            }}
-          >
-            <div className="faction-orb-symbol">
-              {faction.symbol}
+      <div className="living-arena">
+        <div className="living-arena-world" ref={mountRef} />
+
+        <div className="living-arena-heading">
+          <span>THE NINE TRADITIONS</span>
+          <span>GLOBAL COMPETITION</span>
+        </div>
+
+        <div className="living-arena-center-label">
+          <span>THE WORLD</span>
+          <small>ONE SHARED ARENA</small>
+        </div>
+
+        {factions.map((faction, index) => {
+          const angle = (index / 9) * Math.PI * 2 - Math.PI / 2;
+          const x = 50 + Math.cos(angle) * 43;
+          const y = 50 + Math.sin(angle) * 43;
+
+          const live = liveFactions.find(
+            item => item.id === faction.id
+          );
+          const votes = live ? Number(live.votes) || 0 : 0;
+
+          const isLeader =
+            leader &&
+            leader.id === faction.id &&
+            votes > 0;
+
+          const isPulsing = pulsingFaction === faction.id;
+
+          return (
+            <div
+              className={[
+                "faction-orb",
+                isLeader ? "is-leading" : "",
+                isPulsing ? "just-voted" : ""
+              ].join(" ")}
+              key={faction.id}
+              style={{
+                left: `${x}%`,
+                top: `${y}%`,
+                "--orb-delay": `${index * 0.18}s`
+              }}
+            >
+              <div className="faction-orb-symbol">
+                {faction.symbol}
+              </div>
+              <div className="faction-orb-name">
+                {faction.name}
+              </div>
+              <div className="faction-orb-votes">
+                {votes.toLocaleString()} <span>VOTES</span>
+              </div>
             </div>
-            <div className="faction-orb-name">
-              {faction.name}
-            </div>
-            <div className="faction-orb-votes">
-              {votes.toLocaleString()} <span>VOTES</span>
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
 
-      <div className="living-arena-footer">
-        NINE FACTIONS <span>✦</span> ONE WORLD <span>✦</span> ONE GAME
+        <div className="living-arena-footer">
+          NINE FACTIONS <span>✦</span> ONE WORLD <span>✦</span> ONE GAME
+        </div>
       </div>
-    </div>
+    </>
   );
 }
