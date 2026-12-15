@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from "react";
 import "./style.css";
-
+import Arena3D from "./Arena3D.jsx";
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
   { id: "islam", name: "Islam", symbol: "crescent", color: "#65c9a4", tag: "THE CRESCENT" },
