@@ -11,7 +11,17 @@ const ALLOWED_FACTIONS = [
   "taoism"
 ];
 
-export async function onRequestPost({ request, env }) {
+export async function onRequest({ request, env }) {
+  if (request.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Only POST requests are allowed." }),
+      {
+        status: 405,
+        headers: { "Content-Type": "application/json" }
+      }
+    );
+  }
+
   try {
     const voterId = request.headers
       .get("Cookie")
@@ -19,14 +29,8 @@ export async function onRequestPost({ request, env }) {
 
     if (!voterId) {
       return new Response(
-        JSON.stringify({
-          error: "Please refresh the page and try again.",
-          details: "Voter cookie is missing."
-        }),
-        {
-          status: 401,
-          headers: { "Content-Type": "application/json" }
-        }
+        JSON.stringify({ error: "Voter cookie missing. Refresh the page." }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -36,10 +40,7 @@ export async function onRequestPost({ request, env }) {
     if (!ALLOWED_FACTIONS.includes(factionId)) {
       return new Response(
         JSON.stringify({ error: "Invalid faction." }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 400, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -50,10 +51,7 @@ export async function onRequestPost({ request, env }) {
     if (!faction) {
       return new Response(
         JSON.stringify({ error: "Faction not found." }),
-        {
-          status: 404,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 404, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -64,10 +62,7 @@ export async function onRequestPost({ request, env }) {
     if (result.meta.changes === 0) {
       return new Response(
         JSON.stringify({ error: "You have already voted." }),
-        {
-          status: 409,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 409, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -77,22 +72,16 @@ export async function onRequestPost({ request, env }) {
 
     return new Response(
       JSON.stringify({ success: true }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      }
+      { status: 200, headers: { "Content-Type": "application/json" } }
     );
 
   } catch (error) {
     return new Response(
       JSON.stringify({
-        error: "Unable to submit your vote.",
+        error: "Voting failed.",
         details: error.message || String(error)
       }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" }
-      }
+      { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
 }
