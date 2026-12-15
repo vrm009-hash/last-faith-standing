@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import "./style.css";
 import Arena3D from "./Arena3D.jsx";
@@ -164,6 +165,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const refresh = setInterval(loadData, 15000);
+    return () => clearInterval(refresh);
+  }, []);
+
+  useEffect(() => {
     const timer = setInterval(() => {
       setTime(t => t > 0 ? t - 1 : 86400);
     }, 1000);
@@ -256,13 +262,7 @@ export default function App() {
           <span className="round">ROUND 01 <i /> DEMO</span>
         </div>
 
-        <div className="arena-visual">
-          <Arena3D />
-          <div className="arena-caption">
-            <span>THE GRAND ARENA</span>
-            <span>NINE FACTIONS · ONE STAGE</span>
-          </div>
-        </div>
+        <Arena3D liveFactions={votes} />
 
         <div className="notice">
           <span>✦</span>
@@ -348,4 +348,3 @@ export default function App() {
     </main>
   );
 }
-
