@@ -1,3 +1,4 @@
+
 const ALLOWED_FACTIONS = [
   "christianity",
   "islam",
@@ -18,8 +19,14 @@ export async function onRequestPost({ request, env }) {
 
     if (!voterId) {
       return new Response(
-        JSON.stringify({ error: "Please refresh the page and try again." }),
-        { status: 401, headers: { "Content-Type": "application/json" } }
+        JSON.stringify({
+          error: "Please refresh the page and try again.",
+          details: "Voter cookie is missing."
+        }),
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
@@ -29,7 +36,10 @@ export async function onRequestPost({ request, env }) {
     if (!ALLOWED_FACTIONS.includes(factionId)) {
       return new Response(
         JSON.stringify({ error: "Invalid faction." }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
@@ -40,7 +50,10 @@ export async function onRequestPost({ request, env }) {
     if (!faction) {
       return new Response(
         JSON.stringify({ error: "Faction not found." }),
-        { status: 404, headers: { "Content-Type": "application/json" } }
+        {
+          status: 404,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
@@ -51,7 +64,10 @@ export async function onRequestPost({ request, env }) {
     if (result.meta.changes === 0) {
       return new Response(
         JSON.stringify({ error: "You have already voted." }),
-        { status: 409, headers: { "Content-Type": "application/json" } }
+        {
+          status: 409,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
@@ -61,13 +77,22 @@ export async function onRequestPost({ request, env }) {
 
     return new Response(
       JSON.stringify({ success: true }),
-      { headers: { "Content-Type": "application/json" } }
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      }
     );
 
   } catch (error) {
     return new Response(
-      JSON.stringify({ error: "Unable to submit your vote." }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      JSON.stringify({
+        error: "Unable to submit your vote.",
+        details: error.message || String(error)
+      }),
+      {
+        status: 500,
+        headers: { "Content-Type": "application/json" }
+      }
     );
   }
 }
