@@ -1080,4 +1080,274 @@ footer small {
   letter-spacing: 1.7px;
 }
 
-.global-summary str
+.global-summary strong {
+  display: block;
+  margin-top: 10px;
+  color: var(--gold-light);
+  font-family: 'Sora', sans-serif;
+  font-size: 30px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.global-country-list {
+  margin: 24px 0 0;
+  border-top: 1px solid #ffffff20;
+}
+
+.global-country-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  border-bottom: 1px solid #ffffff15;
+  transition: background .2s;
+}
+
+.global-country-row:hover {
+  background: #ffffff08;
+}
+
+.global-country-flag {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border: 1px solid #c6a56844;
+  border-radius: 50%;
+  background: #c6a56810;
+  font-size: 17px;
+}
+
+.global-country-name {
+  flex: 1;
+  color: #e7e4dc;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.global-country-count {
+  color: var(--gold-light);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes globalPulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 12px #72d99a;
+  }
+  50% {
+    opacity: .45;
+    box-shadow: 0 0 4px #72d99a;
+  }
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 720px) {
+  main {
+    width: min(100% - 30px, 1180px);
+  }
+
+  .nav {
+    min-height: 70px;
+    flex-wrap: wrap;
+  }
+
+  .brand,
+  .footer-brand {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .brand-mark {
+    width: 33px;
+    height: 33px;
+    margin-right: 8px;
+  }
+
+  .nav-links {
+    gap: 13px;
+  }
+
+  .nav-links a,
+  .live {
+    font-size: 8px;
+    letter-spacing: .7px;
+  }
+
+  .hero {
+    padding: 75px 0 60px;
+  }
+
+  .hero-premium {
+    min-height: 570px;
+    margin: 0 -15px;
+    padding: 75px 15px 70px;
+  }
+
+  .hero h1 {
+    font-size: clamp(43px, 11vw, 72px);
+    letter-spacing: -2.5px;
+  }
+
+  .hero-overline {
+    gap: 9px;
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .hero-edition {
+    font-size: 8px;
+    letter-spacing: 2px;
+  }
+
+  .hero p {
+    font-size: 12px;
+  }
+
+  .hero-bottom-line {
+    left: 15px;
+    right: 15px;
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .section {
+    padding-top: 60px;
+  }
+
+  .section-top h2 {
+    font-size: 32px;
+  }
+
+  .faction-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .faction-card {
+    min-height: 300px;
+    padding: 14px;
+  }
+
+  .medallion {
+    width: 92px;
+    height: 92px;
+  }
+
+  .faction-card h3 {
+    font-size: 18px;
+  }
+
+  .ranking-row {
+    grid-template-columns: 35px 38px 1fr auto;
+    gap: 9px;
+    padding: 12px 5px;
+  }
+
+  .rank-number {
+    font-size: 17px;
+  }
+
+  .rank-emblem {
+    width: 35px;
+    height: 35px;
+  }
+
+  .rank-emblem .emblem {
+    width: 23px;
+    height: 23px;
+  }
+
+  .arena-visual canvas {
+    height: 360px;
+  }
+
+  .living-arena {
+    height: 570px;
+  }
+
+  .faction-orb {
+    width: 100px;
+    min-height: 96px;
+  }
+
+  .faction-orb-symbol {
+    width: 35px;
+    height: 35px;
+    font-size: 20px;
+  }
+
+  .faction-orb-name {
+    font-size: 9px;
+  }
+
+  .global-globe-canvas {
+    height: 360px;
+  }
+
+  .global-globe-caption {
+    padding: 13px;
+    font-size: 8px;
+    letter-spacing: 1px;
+  }
+
+  .global-globe-status {
+    font-size: 8px;
+    letter-spacing: .7px;
+  }
+
+  .global-globe-legend {
+    font-size: 8px;
+    letter-spacing: .7px;
+  }
+
+  .global-summary > div {
+    padding: 17px 10px;
+  }
+
+  .global-summary strong {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 370px) {
+  .nav-links {
+    gap: 8px;
+  }
+
+  .nav-links a,
+  .live {
+    font-size: 7px;
+  }
+
+  .hero h1 {
+    font-size: 40px;
+  }
+
+  .faction-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .global-globe-canvas {
+    height: 300px;
+  }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
