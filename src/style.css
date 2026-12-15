@@ -1,0 +1,259 @@
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #f4f3ff;
+  background: #090b14;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 50% -20%, #29204b 0%, transparent 55%),
+    #090b14;
+}
+
+button, input, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.container {
+  width: min(1100px, calc(100% - 36px));
+  margin: 0 auto;
+}
+
+.navbar {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ffffff12;
+}
+
+.logo {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.logo span {
+  color: #b79aff;
+}
+
+.nav-links {
+  display: flex;
+  gap: 24px;
+  color: #aaa8bb;
+  font-size: 13px;
+}
+
+.hero {
+  padding: 76px 0 48px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid #9d7aff55;
+  border-radius: 30px;
+  color: #c5adff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.hero h1 {
+  margin: 22px 0 14px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(42px, 8vw, 76px);
+  line-height: 1.02;
+  letter-spacing: -4px;
+}
+
+.hero h1 span {
+  color: #b69aff;
+}
+
+.hero p {
+  max-width: 570px;
+  margin: 0 auto;
+  color: #aaa8bb;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 28px 0 38px;
+}
+
+.stat-card, .panel {
+  border: 1px solid #ffffff13;
+  border-radius: 16px;
+  background: #ffffff08;
+}
+
+.stat-card {
+  padding: 20px;
+  text-align: center;
+}
+
+.stat-card strong {
+  display: block;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px;
+}
+
+.stat-card span {
+  color: #9996aa;
+  font-size: 12px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 38px 0 18px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px;
+}
+
+.section-heading span {
+  color: #a99bce;
+  font-size: 12px;
+}
+
+.faith-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.faith-card {
+  padding: 20px;
+  border: 1px solid #ffffff15;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #ffffff0d, #ffffff04);
+  transition: transform .2s, border-color .2s;
+}
+
+.faith-card:hover {
+  transform: translateY(-3px);
+  border-color: #ad8bff88;
+}
+
+.faith-icon {
+  font-size: 28px;
+}
+
+.faith-card h3 {
+  margin: 13px 0 5px;
+  font-size: 16px;
+}
+
+.faith-card p {
+  margin: 0;
+  color: #9d9aac;
+  font-size: 12px;
+}
+
+.vote-button {
+  width: 100%;
+  margin-top: 17px;
+  padding: 11px;
+  border: 1px solid #a889ff66;
+  border-radius: 9px;
+  background: #a889ff18;
+  color: #d3c3ff;
+  font-weight: 700;
+}
+
+.vote-button:hover {
+  background: #a889ff33;
+}
+
+.panel {
+  padding: 22px;
+  margin: 28px 0;
+}
+
+.panel p {
+  color: #aaa8bb;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.footer {
+  padding: 30px 0;
+  margin-top: 50px;
+  border-top: 1px solid #ffffff12;
+  color: #777487;
+  text-align: center;
+  font-size: 11px;
+}
+
+@media (max-width: 650px) {
+  .nav-links {
+    gap: 12px;
+    font-size: 11px;
+  }
+
+  .hero {
+    padding-top: 55px;
+  }
+
+  .hero h1 {
+    letter-spacing: -2px;
+  }
+
+  .stats {
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 14px 6px;
+  }
+
+  .stat-card strong {
+    font-size: 22px;
+  }
+
+  .faith-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .faith-card {
+    padding: 14px;
+  }
+}
