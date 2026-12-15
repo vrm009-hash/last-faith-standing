@@ -414,3 +414,215 @@ footer small {
     padding: 13px 10px;
   }
 }
+/* =====================================
+   LIVING CIRCULAR ARENA
+===================================== */
+
+.living-arena {
+  position: relative;
+  width: 100%;
+  height: 680px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #c49b5680;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at center, #142b50 0%, #090f20 48%, #050711 100%);
+  box-shadow:
+    0 25px 80px #000b,
+    inset 0 0 80px #3769bd20;
+}
+
+.living-arena-world {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.living-arena-world canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.living-arena-heading {
+  position: absolute;
+  top: 20px;
+  left: 22px;
+  right: 22px;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #e6c17e;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.living-arena-heading span:last-child {
+  color: #83a7ef;
+}
+
+.faction-orb {
+  position: absolute;
+  z-index: 4;
+  width: 125px;
+  min-height: 112px;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border: 1px solid #d7b46a70;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #17233beF, #080d1beF);
+  box-shadow:
+    0 8px 28px #0009,
+    inset 0 0 20px #d9ae4420,
+    0 0 18px #3e70d522;
+  animation: factionFloat 4s ease-in-out infinite;
+  animation-delay: var(--orb-delay);
+  text-align: center;
+}
+
+.faction-orb-symbol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid #e8c47c;
+  border-radius: 50%;
+  color: #ffe0a1;
+  background: radial-gradient(circle, #76521c, #111a30 75%);
+  box-shadow: 0 0 18px #d9a44155;
+  font-size: 25px;
+}
+
+.faction-orb-name {
+  color: #fff1d3;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.faction-orb-votes {
+  color: #f0c978;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.faction-orb-votes span {
+  color: #9ba9c4;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.living-arena-center-label {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 2px 12px #000;
+}
+
+.living-arena-center-label span {
+  color: #fff0c9;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.living-arena-center-label small {
+  color: #8ebaff;
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.living-arena-footer {
+  position: absolute;
+  z-index: 3;
+  bottom: 17px;
+  left: 10px;
+  right: 10px;
+  text-align: center;
+  color: #c6aa71;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.living-arena-footer span {
+  color: #5b94ff;
+  padding: 0 7px;
+}
+
+@keyframes factionFloat {
+  0%, 100% {
+    margin-top: 0;
+  }
+  50% {
+    margin-top: -7px;
+  }
+}
+
+@media (max-width: 720px) {
+  .living-arena {
+    height: 570px;
+    border-radius: 15px;
+  }
+
+  .faction-orb {
+    width: 91px;
+    min-height: 85px;
+    padding: 6px 3px;
+    gap: 3px;
+    border-radius: 11px;
+  }
+
+  .faction-orb-symbol {
+    width: 32px;
+    height: 32px;
+    font-size: 19px;
+  }
+
+  .faction-orb-name {
+    font-size: 8px;
+  }
+
+  .faction-orb-votes {
+    font-size: 11px;
+  }
+
+  .faction-orb-votes span {
+    font-size: 7px;
+  }
+
+  .living-arena-heading {
+    top: 14px;
+    left: 12px;
+    right: 12px;
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .living-arena-center-label span {
+    font-size: 10px;
+  }
+
+  .living-arena-footer {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+}
