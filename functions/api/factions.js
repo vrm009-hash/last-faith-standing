@@ -20,11 +20,28 @@ export async function onRequestGet({ request, env }) {
       LIMIT 1
     `).first();
 
-    const result = await env.DB.prepare(`
-      SELECT id, name, votes
-      FROM factions
-      ORDER BY votes DESC
-    `).all();
+    let result;
+
+    if (round) {
+      result = await env.DB.prepare(`
+        SELECT
+          f.id,
+          f.name,
+          COUNT(rv.voter_id) AS votes
+        FROM factions f
+        LEFT JOIN game_round_votes rv
+          ON rv.faction_id = f.id
+          AND rv.round_id = ?
+        GROUP BY f.id, f.name
+        ORDER BY votes DESC, f.name ASC
+      `).bind(round.id).all();
+    } else {
+      result = await env.DB.prepare(`
+        SELECT id, name, 0 AS votes
+        FROM factions
+        ORDER BY name ASC
+      `).all();
+    }
 
     let previousVote = null;
 
