@@ -30,7 +30,10 @@ export async function onRequest({ request, env }) {
     if (!voterId) {
       return new Response(
         JSON.stringify({ error: "Voter cookie missing. Refresh the page." }),
-        { status: 401, headers: { "Content-Type": "application/json" } }
+        {
+          status: 401,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
@@ -40,21 +43,38 @@ export async function onRequest({ request, env }) {
     if (!ALLOWED_FACTIONS.includes(factionId)) {
       return new Response(
         JSON.stringify({ error: "Invalid faction." }),
-        { status: 400, headers: { "Content-Type": "application/json" } }
+        {
+          status: 400,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
-    const faction = await env.DB.prepare(
-      "SELECT id FROM factions WHERE id = ?"
-    ).bind(factionId).first();
+    // Confirm the faction exists and has not been eliminated.
+    const faction = await env.DB.prepare(`
+      SELECT f.id
+      FROM factions f
+      WHERE f.id = ?
+        AND NOT EXISTS (
+          SELECT 1
+          FROM faction_eliminations e
+          WHERE e.faction_id = f.id
+        )
+    `).bind(factionId).first();
 
     if (!faction) {
       return new Response(
-        JSON.stringify({ error: "Faction not found." }),
-        { status: 404, headers: { "Content-Type": "application/json" } }
+        JSON.stringify({
+          error: "This faction has been eliminated or does not exist."
+        }),
+        {
+          status: 409,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
+    // Find the current round, provided its deadline has not passed.
     const round = await env.DB.prepare(`
       SELECT id, round_number
       FROM game_rounds
@@ -67,28 +87,46 @@ export async function onRequest({ request, env }) {
     if (!round) {
       return new Response(
         JSON.stringify({ error: "No active round is available." }),
-        { status: 409, headers: { "Content-Type": "application/json" } }
+        {
+          status: 409,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
 
+    // One vote per visitor per round.
     const result = await env.DB.prepare(`
       INSERT OR IGNORE INTO game_round_votes
-      (round_id, voter_id, faction_id)
-      VALUES (?, ?, ?)
-    `).bind(round.id, voterId, factionId).run();
+        (round_id, voter_id, faction_id)
+      SELECT ?, ?, ?
+      WHERE EXISTS (
+        SELECT 1
+        FROM factions f
+        WHERE f.id = ?
+          AND NOT EXISTS (
+            SELECT 1
+            FROM faction_eliminations e
+            WHERE e.faction_id = f.id
+          )
+      )
+    `).bind(
+      round.id,
+      voterId,
+      factionId,
+      factionId
+    ).run();
 
     if (result.meta.changes === 0) {
       return new Response(
-        JSON.stringify({ error: "You have already voted this round." }),
-        { status: 409, headers: { "Content-Type": "application/json" } }
+        JSON.stringify({
+          error: "You have already voted this round, or this faction is no longer available."
+        }),
+        {
+          status: 409,
+          headers: { "Content-Type": "application/json" }
+        }
       );
     }
-
-    await env.DB.prepare(`
-      UPDATE factions
-      SET votes = votes + 1
-      WHERE id = ?
-    `).bind(factionId).run();
 
     return new Response(
       JSON.stringify({
