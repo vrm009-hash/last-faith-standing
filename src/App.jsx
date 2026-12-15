@@ -150,15 +150,11 @@ export default function App() {
 
       const merged = data.factions.map(saved => {
         const local = factions.find(f => f.id === saved.id);
-        return local
-          ? { ...local, votes: Number(saved.votes) }
-          : null;
+        return local ? { ...local, votes: Number(saved.votes) } : null;
       }).filter(Boolean);
 
       setVotes(merged);
-      setEliminated(Array.isArray(data.eliminatedFactions)
-        ? data.eliminatedFactions
-        : []);
+      setEliminated(Array.isArray(data.eliminatedFactions) ? data.eliminatedFactions : []);
       setRound(data.round || null);
 
       const previous = factions.find(f => f.id === data.previousVote);
@@ -181,10 +177,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -195,9 +188,7 @@ export default function App() {
     ? Date.parse(`${round.ends_at.replace(" ", "T")}Z`)
     : null;
 
-  const remaining = endTime
-    ? Math.max(0, Math.ceil((endTime - now) / 1000))
-    : null;
+  const remaining = endTime ? Math.max(0, Math.ceil((endTime - now) / 1000)) : null;
 
   const clock = remaining === null
     ? "--:--:--"
@@ -221,9 +212,7 @@ export default function App() {
       const response = await fetch("/api/vote", {
         method: "POST",
         credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ factionId: id })
       });
 
@@ -252,29 +241,74 @@ export default function App() {
 
   return (
     <main>
-      <EliminationAnnouncement
-        eliminatedFactions={eliminated}
-        round={round}
-      />
+      <EliminationAnnouncement eliminatedFactions={eliminated} round={round} />
 
       <nav className="nav">
         <a className="brand" href="#">
           <span className="brand-mark">L</span>
-          LAST FAITH <b>STANDING</b>
+          <span className="brand-name">LAST FAITH <b>STANDING</b></span>
         </a>
+
         <div className="nav-links">
           <a href="#arena">THE ARENA</a>
           <a href="#rankings">RANKINGS</a>
           <a href="#activity">ACTIVITY</a>
         </div>
+
         <div className="live"><i /> LIVE ARENA</div>
       </nav>
 
-      <header className="hero">
-        <div className="hero-overline">THE WORLDWIDE STRATEGY EXPERIENCE</div>
-        <h1>ONE WORLD.<br /><span>EVERY RELIGION.</span></h1>
-        <p>A global strategy game of participation, prediction and daily competition.</p>
-        <a href="#arena" className="hero-button">ENTER THE ARENA <span>↗</span></a>
+      <header className="hero hero-premium">
+        <div className="hero-atmosphere" aria-hidden="true">
+          <div className="hero-orbit hero-orbit-one" />
+          <div className="hero-orbit hero-orbit-two" />
+          <div className="hero-light" />
+        </div>
+
+        <div className="hero-content">
+          <div className="hero-overline">
+            <span className="hero-overline-line" />
+            THE WORLDWIDE STRATEGY EXPERIENCE
+            <span className="hero-overline-line" />
+          </div>
+
+          <div className="hero-edition">A GLOBAL GAME OF PARTICIPATION</div>
+
+          <h1>
+            ONE WORLD<span className="hero-period">.</span>
+            <span className="hero-gold-line">EVERY RELIGION<span className="hero-period">.</span></span>
+          </h1>
+
+          <div className="hero-divider">
+            <span />
+            <i>✦</i>
+            <span />
+          </div>
+
+          <p>
+            Nine traditions. One evolving arena.
+            <br />
+            Take part in a global game of strategy and daily competition.
+          </p>
+
+          <a href="#arena" className="hero-button hero-button-premium">
+            <span>ENTER THE ARENA</span>
+            <span className="hero-button-arrow">↗</span>
+          </a>
+
+          <div className="hero-footnote">
+            <span>STRATEGY</span>
+            <i />
+            <span>PARTICIPATION</span>
+            <i />
+            <span>COMPETITION</span>
+          </div>
+        </div>
+
+        <div className="hero-bottom-line">
+          <span>LAST FAITH STANDING</span>
+          <span>THE GAME IS LIVE</span>
+        </div>
       </header>
 
       <section className="metrics">
@@ -294,9 +328,7 @@ export default function App() {
             <small className="kicker">01 / THE COMPETITION</small>
             <h2>The Arena</h2>
           </div>
-          <span className="round">
-            {roundLabel} <i /> {round ? "LIVE" : "WAITING"}
-          </span>
+          <span className="round">{roundLabel} <i /> {round ? "LIVE" : "WAITING"}</span>
         </div>
 
         <Arena3D liveFactions={votes} />
@@ -307,7 +339,6 @@ export default function App() {
         </div>
 
         {loading && <div className="confirmation">Connecting to the arena...</div>}
-
         {message && <div className="confirmation" role="status">{message}</div>}
 
         {selected && (
@@ -406,13 +437,9 @@ export default function App() {
           <div className="ranking-list">
             {eliminated.map((item, index) => (
               <div className="ranking-row" key={item.id}>
-                <span className="rank-number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+                <span className="rank-number">{String(index + 1).padStart(2, "0")}</span>
                 <strong>{item.name}</strong>
-                <span className="rank-votes">
-                  ROUND {String(item.round_number).padStart(2, "0")}
-                </span>
+                <span className="rank-votes">ROUND {String(item.round_number).padStart(2, "0")}</span>
               </div>
             ))}
           </div>
