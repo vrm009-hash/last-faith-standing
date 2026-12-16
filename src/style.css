@@ -1137,4 +1137,6 @@ footer small {
   }
 
   .faction-card button {
-    font-size: 8
+        font-size: 8px;
+  }
+}
