@@ -23,7 +23,13 @@ const NIGHT_TEXTURE =
 const CLOUD_TEXTURE =
   "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/textures/planets/earth_clouds_1024.png";
 
-export default function Arena3D({ liveFactions = [] }) {
+export default function Arena3D({
+  liveFactions = [],
+  onVote,
+  selected = "",
+  submitting = false,
+  canVote = false
+}) {
   const mountRef = useRef(null);
   const previousVotes = useRef(null);
   const [pulsingFaction, setPulsingFaction] = useState(null);
@@ -104,7 +110,6 @@ export default function Arena3D({ liveFactions = [] }) {
 
     container.appendChild(renderer.domElement);
 
-    // Lighting
     scene.add(new THREE.AmbientLight("#ffffff", 1.5));
 
     const sunlight = new THREE.DirectionalLight("#fff0d5", 3);
@@ -118,12 +123,7 @@ export default function Arena3D({ liveFactions = [] }) {
     const world = new THREE.Group();
     scene.add(world);
 
-    // REALISTIC EARTH
-    const earthGeometry = new THREE.SphereGeometry(
-      2.15,
-      96,
-      96
-    );
+    const earthGeometry = new THREE.SphereGeometry(2.15, 96, 96);
 
     const earthMaterial = new THREE.MeshPhongMaterial({
       color: "#ffffff",
@@ -131,14 +131,9 @@ export default function Arena3D({ liveFactions = [] }) {
       shininess: 14
     });
 
-    const earth = new THREE.Mesh(
-      earthGeometry,
-      earthMaterial
-    );
-
+    const earth = new THREE.Mesh(earthGeometry, earthMaterial);
     world.add(earth);
 
-    // NIGHT-SIDE CITY LIGHTS
     const nightMaterial = new THREE.MeshBasicMaterial({
       transparent: true,
       opacity: 0.85,
@@ -155,7 +150,6 @@ export default function Arena3D({ liveFactions = [] }) {
     nightLights.renderOrder = 1;
     world.add(nightLights);
 
-    // MOVING CLOUD LAYER
     const cloudMaterial = new THREE.MeshPhongMaterial({
       transparent: true,
       opacity: 0.3,
@@ -171,7 +165,6 @@ export default function Arena3D({ liveFactions = [] }) {
     clouds.renderOrder = 2;
     world.add(clouds);
 
-    // Load external Earth textures safely.
     const textureLoader = new THREE.TextureLoader();
     textureLoader.setCrossOrigin("anonymous");
 
@@ -211,7 +204,6 @@ export default function Arena3D({ liveFactions = [] }) {
       cloudMaterial.needsUpdate = true;
     });
 
-    // Natural atmospheric rim.
     const atmosphere = new THREE.Mesh(
       new THREE.SphereGeometry(2.23, 64, 64),
       new THREE.MeshBasicMaterial({
@@ -239,50 +231,32 @@ export default function Arena3D({ liveFactions = [] }) {
 
     world.add(outerGlow);
 
-    // Elegant orbital rings.
     const createOrbit = (radius, thickness, color, opacity) => {
-      const orbit = new THREE.Mesh(
-        new THREE.TorusGeometry(
-          radius,
-          thickness,
-          12,
-          160
-        ),
+      return new THREE.Mesh(
+        new THREE.TorusGeometry(radius, thickness, 12, 160),
         new THREE.MeshBasicMaterial({
           color,
           transparent: true,
           opacity
         })
       );
-
-      return orbit;
     };
 
-    const orbit1 = createOrbit(
-      3.15, 0.025, "#e6b85d", 0.65
-    );
-
+    const orbit1 = createOrbit(3.15, 0.025, "#e6b85d", 0.65);
     orbit1.rotation.x = 1.1;
     orbit1.rotation.y = 0.25;
     scene.add(orbit1);
 
-    const orbit2 = createOrbit(
-      3.65, 0.018, "#438cff", 0.48
-    );
-
+    const orbit2 = createOrbit(3.65, 0.018, "#438cff", 0.48);
     orbit2.rotation.x = 0.8;
     orbit2.rotation.y = -0.5;
     scene.add(orbit2);
 
-    const orbit3 = createOrbit(
-      4.15, 0.014, "#e6b85d", 0.4
-    );
-
+    const orbit3 = createOrbit(4.15, 0.014, "#e6b85d", 0.4);
     orbit3.rotation.x = 1.35;
     orbit3.rotation.y = 0.8;
     scene.add(orbit3);
 
-    // Orbital connection paths.
     for (let i = 0; i < 9; i++) {
       const angle = (i / 9) * Math.PI * 2;
 
@@ -316,7 +290,6 @@ export default function Arena3D({ liveFactions = [] }) {
       );
     }
 
-    // Background stars.
     const positions = new Float32Array(750 * 3);
 
     for (let i = 0; i < 750; i++) {
@@ -344,7 +317,6 @@ export default function Arena3D({ liveFactions = [] }) {
 
     scene.add(particles);
 
-    // Animation.
     const clock = new THREE.Clock();
 
     const animate = () => {
@@ -371,7 +343,6 @@ export default function Arena3D({ liveFactions = [] }) {
 
     animate();
 
-    // Responsive resizing.
     const resize = () => {
       const newWidth = container.clientWidth;
       const newHeight = container.clientHeight;
@@ -443,6 +414,43 @@ export default function Arena3D({ liveFactions = [] }) {
           animation: votePulse .8s ease-in-out 2;
         }
 
+        .faction-orb-symbol {
+          font-size: 25px;
+          line-height: 1.2;
+        }
+
+        .faction-orb-name {
+          font-size: 12px;
+          font-weight: 800;
+          line-height: 1.25;
+          text-align: center;
+        }
+
+        .faction-orb-votes {
+          font-size: 11px;
+          opacity: .8;
+          margin-top: 3px;
+        }
+
+        .faction-orb-eliminate {
+          width: 100%;
+          margin-top: 7px;
+          padding: 7px 4px;
+          border: 1px solid #d9b66c;
+          border-radius: 6px;
+          background: linear-gradient(135deg, #f5d995, #bd8840 65%, #785024);
+          color: #17110a;
+          font-size: 9px;
+          font-weight: 900;
+          letter-spacing: 1.2px;
+          cursor: pointer;
+        }
+
+        .faction-orb-eliminate:disabled {
+          opacity: .45;
+          cursor: not-allowed;
+        }
+
         @keyframes votePulse {
           0%, 100% {
             transform: scale(1);
@@ -472,12 +480,10 @@ export default function Arena3D({ liveFactions = [] }) {
         <div className="living-arena-world" ref={mountRef} />
 
         <div className="living-arena-heading">
-          <span>THE {activeFactions.length} ACTIVE TRADITIONS</span>
           <span>GLOBAL COMPETITION</span>
         </div>
 
         <div className="living-arena-center-label">
-          <span>THE WORLD</span>
           <small>ONE SHARED ARENA</small>
         </div>
 
@@ -502,6 +508,7 @@ export default function Arena3D({ liveFactions = [] }) {
             votes > 0;
 
           const isPulsing = pulsingFaction === faction.id;
+          const hasVoted = Boolean(selected);
 
           return (
             <div
@@ -526,16 +533,20 @@ export default function Arena3D({ liveFactions = [] }) {
               </div>
 
               <div className="faction-orb-votes">
-                {votes.toLocaleString()}
+                {votes.toLocaleString()} votes
               </div>
+
+              <button
+                type="button"
+                className="faction-orb-eliminate"
+                onClick={() => onVote?.(faction.id, faction.name)}
+                disabled={hasVoted || submitting || !canVote}
+              >
+                ELIMINATE
+              </button>
             </div>
           );
         })}
-
-        <div className="living-arena-footer">
-          {activeFactions.length} ACTIVE FACTIONS
-          <span>✦</span> ONE WORLD <span>✦</span> ONE GAME
-        </div>
       </div>
     </>
   );
