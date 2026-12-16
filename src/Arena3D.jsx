@@ -524,6 +524,10 @@ export default function Arena3D({ liveFactions = [] }) {
               <div className="faction-orb-name">
                 {faction.name}
               </div>
+
+              <div className="faction-orb-votes">
+                {votes.toLocaleString()}
+              </div>
             </div>
           );
         })}
