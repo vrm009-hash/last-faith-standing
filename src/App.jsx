@@ -18,109 +18,6 @@ const factions = [
   { id: "taoism", name: "Taoism", symbol: "yin", color: "#a7c995", tag: "THE TAIJITU" }
 ];
 
-function Emblem({ type }) {
-  const metal = `metal-${type}`;
-  const line = {
-    fill: "none",
-    stroke: `url(#${metal})`,
-    strokeWidth: 3.5,
-    strokeLinecap: "round",
-    strokeLinejoin: "round"
-  };
-  const gold = `url(#${metal})`;
-
-  return (
-    <svg viewBox="0 0 100 100" className="emblem" role="img" aria-label={`${type} emblem`}>
-      <defs>
-        <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fff9df" />
-          <stop offset="22%" stopColor="#f5d995" />
-          <stop offset="48%" stopColor="#bd8840" />
-          <stop offset="70%" stopColor="#ffe8a9" />
-          <stop offset="100%" stopColor="#785024" />
-        </linearGradient>
-        <linearGradient id={`shine-${type}`} x1="0" y1="0" x2="0.9" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity=".8" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      {type === "cross" && <>
-        <path d="M50 12 V88 M29 35 H71" stroke="#6c481e" strokeWidth="11" opacity=".65" transform="translate(2 2)" />
-        <path d="M50 12 V88 M29 35 H71" stroke={gold} strokeWidth="8" strokeLinecap="square" />
-        <path d="M48 14 V86 M31 33 H69" stroke={`url(#shine-${type})`} strokeWidth="1.8" opacity=".8" />
-      </>}
-
-      {type === "crescent" && <>
-        <path d="M65 15 A36 36 0 1 0 65 85 A28 28 0 1 1 65 15Z" fill={gold} stroke="#785024" strokeWidth="1.5" />
-        <path d="M76 21 L80 32 L92 32 L83 40 L86 52 L76 45 L66 52 L69 40 L60 32 L72 32Z" fill={gold} stroke="#785024" />
-        <path d="M40 23 Q19 48 39 75" stroke="white" strokeWidth="1.5" opacity=".3" fill="none" />
-      </>}
-
-      {type === "om" && <>
-        <circle cx="50" cy="50" r="39" {...line} opacity=".3" />
-        <text x="50" y="68" textAnchor="middle" fill={gold} fontSize="65" fontFamily="serif">ॐ</text>
-        <path d="M19 79 Q50 92 81 79" {...line} opacity=".5" />
-      </>}
-
-      {type === "wheel" && <>
-        <circle cx="50" cy="50" r="37" {...line} strokeWidth="5" />
-        <circle cx="50" cy="50" r="9" fill={gold} />
-        <circle cx="50" cy="50" r="4" fill="#4b321c" />
-        {Array.from({ length: 8 }, (_, i) => (
-          <g key={i} transform={`rotate(${i * 45} 50 50)`}>
-            <path d="M50 13 V41" {...line} strokeWidth="4" />
-            <path d="M47 17 L50 11 L53 17" {...line} strokeWidth="2" />
-          </g>
-        ))}
-        <circle cx="50" cy="50" r="43" {...line} opacity=".25" />
-      </>}
-
-      {type === "khanda" && <>
-        <circle cx="50" cy="50" r="25" {...line} strokeWidth="5" />
-        <path d="M50 8 L43 25 L50 21 L57 25Z" fill={gold} />
-        <path d="M50 20 V84" {...line} strokeWidth="7" />
-        <path d="M50 20 L44 9 M50 20 L56 9" {...line} strokeWidth="3" />
-        <path d="M27 31 Q15 43 25 57 Q31 64 39 61" {...line} strokeWidth="5" />
-        <path d="M73 31 Q85 43 75 57 Q69 64 61 61" {...line} strokeWidth="5" />
-        <path d="M25 57 L18 69 M75 57 L82 69" {...line} strokeWidth="3" />
-        <path d="M37 81 Q50 89 63 81" {...line} strokeWidth="3" />
-      </>}
-
-      {type === "star" && <>
-        <path d="M50 10 L86 74 H14Z" fill={gold} opacity=".16" />
-        <path d="M50 10 L86 74 H14Z" {...line} strokeWidth="5" />
-        <path d="M50 90 L14 26 H86Z" fill={gold} opacity=".16" />
-        <path d="M50 90 L14 26 H86Z" {...line} strokeWidth="5" />
-        <circle cx="50" cy="50" r="3" fill={gold} />
-      </>}
-
-      {type === "jain" && <>
-        <path d="M34 86 L29 57 Q28 51 33 49 Q37 48 39 54 L39 33 Q39 27 44 27 Q49 27 49 33 L49 49 L51 25 Q52 19 57 20 Q62 21 61 27 L60 49 L64 31 Q66 25 71 27 Q76 29 73 36 L69 55 L75 48 Q80 44 84 49 Q87 53 82 59 L72 78 Q67 88 55 89Z" fill={gold} fillOpacity=".13" stroke={gold} strokeWidth="3" strokeLinejoin="round" />
-        <circle cx="52" cy="62" r="12" {...line} strokeWidth="2.5" />
-        <path d="M52 50 V74 M40 62 H64" {...line} strokeWidth="2" />
-        <circle cx="52" cy="62" r="3" fill={gold} />
-      </>}
-
-      {type === "torii" && <>
-        <path d="M12 25 Q50 13 88 25 L84 33 Q50 25 16 33Z" fill={gold} />
-        <path d="M19 39 H81" {...line} strokeWidth="7" />
-        <path d="M26 39 V85 M74 39 V85" {...line} strokeWidth="7" />
-        <path d="M17 59 H83" {...line} strokeWidth="4" />
-        <path d="M20 85 H80" {...line} strokeWidth="5" />
-      </>}
-
-      {type === "yin" && <>
-        <circle cx="50" cy="50" r="37" {...line} strokeWidth="4" />
-        <path d="M50 13 A18.5 18.5 0 0 1 50 50 A18.5 18.5 0 0 0 50 87 A37 37 0 0 0 50 13Z" fill={gold} />
-        <circle cx="50" cy="31.5" r="5" fill="#3b2b1b" />
-        <circle cx="50" cy="68.5" r="5" fill={gold} />
-        <path d="M50 13 A37 37 0 0 1 50 87" {...line} opacity=".7" />
-      </>}
-    </svg>
-  );
-}
-
 export default function App() {
   const [votes, setVotes] = useState([]);
   const [eliminated, setEliminated] = useState([]);
@@ -314,7 +211,13 @@ export default function App() {
           <span className="round">{roundLabel} <i /> {round ? "LIVE" : "WAITING"}</span>
         </div>
 
-        <Arena3D liveFactions={votes} />
+        <Arena3D
+          liveFactions={votes}
+          onVote={vote}
+          selected={selected}
+          submitting={submitting}
+          canVote={Boolean(round) && remaining !== 0}
+        />
 
         <div className="notice">
           <span>✦</span>
@@ -327,53 +230,6 @@ export default function App() {
         {selected && (
           <div className="confirmation">
             Your elimination choice has been recorded for {selected}.
-          </div>
-        )}
-
-        {!loading && (
-          <div className="faction-grid">
-            {sorted.map((f, index) => (
-              <article className="faction-card" key={f.id} style={{ "--accent": f.color }}>
-                <div className="card-top">
-                  <span>RELIGION / {String(index + 1).padStart(2, "0")}</span>
-                  <span className="gem">✦</span>
-                </div>
-
-                <div className="medallion">
-                  <div className="medallion-inner">
-                    <Emblem type={f.symbol} />
-                  </div>
-                </div>
-
-                <button
-                  className="eliminate-button"
-                  onClick={() => vote(f.id, f.name)}
-                  disabled={Boolean(selected) || submitting || !round || remaining === 0}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    minHeight: "58px",
-                    margin: "20px 0 22px",
-                    padding: "14px 12px",
-                    border: "1px solid #d9b66c",
-                    borderRadius: "8px",
-                    background: "linear-gradient(135deg, #f5d995, #bd8840 55%, #785024)",
-                    color: "#17110a",
-                    fontSize: "16px",
-                    fontWeight: 900,
-                    letterSpacing: "3px",
-                    textAlign: "center",
-                    cursor: "pointer",
-                    opacity: Boolean(selected) || submitting || !round || remaining === 0 ? 0.55 : 1
-                  }}
-                >
-                  ELIMINATE
-                </button>
-
-                <div className="faction-tag">{f.tag}</div>
-                <h3>{f.name}</h3>
-              </article>
-            ))}
           </div>
         )}
       </section>
@@ -393,7 +249,7 @@ export default function App() {
           {sorted.map((f, i) => (
             <div className="ranking-row" key={f.id}>
               <span className="rank-number">{String(i + 1).padStart(2, "0")}</span>
-              <div className="rank-emblem"><Emblem type={f.symbol} /></div>
+              <div className="rank-emblem">{f.name}</div>
               <strong>{f.name}</strong>
               <span className="rank-votes">{f.votes.toLocaleString()}</span>
             </div>
