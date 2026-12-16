@@ -28,14 +28,16 @@ export default function ActivityFeed() {
 
   useEffect(() => {
     loadActivity();
-
     const interval = setInterval(loadActivity, 10000);
-
     return () => clearInterval(interval);
   }, []);
 
+  function isValidCountry(code) {
+    return typeof code === "string" && /^[A-Z]{2}$/.test(code);
+  }
+
   function getCountryFlag(code) {
-    if (!code || !/^[A-Z]{2}$/.test(code)) return "🌍";
+    if (!isValidCountry(code)) return null;
 
     return String.fromCodePoint(
       ...[...code].map(char => 127397 + char.charCodeAt(0))
@@ -43,26 +45,27 @@ export default function ActivityFeed() {
   }
 
   function getCountryName(code) {
-    if (!code || !/^[A-Z]{2}$/.test(code)) {
-      return "Someone from around the world";
-    }
+    if (!isValidCountry(code)) return null;
 
     try {
       return new Intl.DisplayNames(["en"], {
         type: "region"
-      }).of(code) || "Unknown country";
+      }).of(code) || null;
     } catch {
-      return "Unknown country";
+      return null;
     }
   }
 
   function getEvent(event) {
-    const country = getCountryName(event.country_code);
-
     if (event.event_type === "vote") {
+      const country = getCountryName(event.country_code);
+      const flag = getCountryFlag(event.country_code);
+
       return {
-        icon: getCountryFlag(event.country_code),
-        title: `Someone from ${country}`,
+        icon: flag,
+        title: country
+          ? `Someone from ${country}`
+          : "Someone",
         detail: `voted to eliminate ${event.faction_name || "a faction"}`,
         color: "#d6ad62"
       };
@@ -87,7 +90,7 @@ export default function ActivityFeed() {
     }
 
     return {
-      icon: "🌍",
+      icon: "✦",
       title: "Game activity",
       detail: "",
       color: "#d6ad62"
@@ -145,7 +148,7 @@ export default function ActivityFeed() {
         </div>
       ) : activities.length === 0 ? (
         <div style={styles.empty}>
-          <div style={styles.emptyIcon}>🌍</div>
+          <div style={styles.emptyIcon}>✦</div>
           <strong>No activity yet</strong>
           <p>The arena is waiting for its first recorded vote.</p>
         </div>
@@ -156,9 +159,11 @@ export default function ActivityFeed() {
 
             return (
               <div key={event.id} style={styles.event}>
-                <div style={styles.flag}>
-                  {item.icon}
-                </div>
+                {item.icon && (
+                  <div style={styles.flag}>
+                    {item.icon}
+                  </div>
+                )}
 
                 <div style={styles.eventContent}>
                   <strong style={styles.eventTitle}>
