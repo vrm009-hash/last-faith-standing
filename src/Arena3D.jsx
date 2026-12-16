@@ -352,11 +352,8 @@ export default function Arena3D({ liveFactions = [] }) {
 
       const t = clock.getElapsedTime();
 
-      // Earth and city lights rotate together.
       earth.rotation.y = t * 0.10;
       nightLights.rotation.y = t * 0.10;
-
-      // Clouds move independently.
       clouds.rotation.y = t * 0.112;
 
       orbit1.rotation.z = t * 0.10;
@@ -527,10 +524,6 @@ export default function Arena3D({ liveFactions = [] }) {
               <div className="faction-orb-name">
                 {faction.name}
               </div>
-
-              <div className="faction-orb-votes">
-                {votes.toLocaleString()} <span>VOTES</span>
-              </div>
             </div>
           );
         })}
@@ -542,5 +535,4 @@ export default function Arena3D({ liveFactions = [] }) {
       </div>
     </>
   );
-            }
-      
+}
