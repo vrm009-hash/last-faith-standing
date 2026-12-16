@@ -333,21 +333,37 @@ export default function App() {
                   </div>
                 </div>
 
+                <button
+                  className="eliminate-button"
+                  onClick={() => vote(f.id, f.name)}
+                  disabled={Boolean(selected) || submitting || !round || remaining === 0}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    minHeight: "58px",
+                    margin: "20px 0 22px",
+                    padding: "14px 12px",
+                    border: "1px solid #d9b66c",
+                    borderRadius: "8px",
+                    background: "linear-gradient(135deg, #f5d995, #bd8840 55%, #785024)",
+                    color: "#17110a",
+                    fontSize: "16px",
+                    fontWeight: 900,
+                    letterSpacing: "3px",
+                    textAlign: "center",
+                    cursor: "pointer",
+                    opacity: Boolean(selected) || submitting || !round || remaining === 0 ? 0.55 : 1
+                  }}
+                >
+                  ELIMINATE
+                </button>
+
                 <div className="faction-tag">{f.tag}</div>
                 <h3>{f.name}</h3>
 
                 <div className="vote-count">
                   {f.votes.toLocaleString()} <span>ELIMINATION CHOICES</span>
                 </div>
-
-                <button
-                  onClick={() => vote(f.id, f.name)}
-                  disabled={Boolean(selected) || submitting || !round || remaining === 0}
-                >
-                  {selected || submitting || !round || remaining === 0
-                    ? "—"
-                    : "ELIMINATE"}
-                </button>
               </article>
             ))}
           </div>
