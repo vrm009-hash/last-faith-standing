@@ -7,6 +7,7 @@ export async function onRequestGet({ env }) {
         a.event_type,
         a.round_number,
         a.created_at,
+        a.country_code,
         f.name AS faction_name
       FROM game_activity a
       LEFT JOIN factions f
@@ -28,6 +29,8 @@ export async function onRequestGet({ env }) {
     );
 
   } catch (error) {
+    console.error("Activity API error:", error);
+
     return new Response(
       JSON.stringify({
         error: "Unable to load game activity."
@@ -35,7 +38,8 @@ export async function onRequestGet({ env }) {
       {
         status: 500,
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store"
         }
       }
     );
