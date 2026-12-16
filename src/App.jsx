@@ -360,10 +360,6 @@ export default function App() {
 
                 <div className="faction-tag">{f.tag}</div>
                 <h3>{f.name}</h3>
-
-                <div className="vote-count">
-                  {f.votes.toLocaleString()} <span>ELIMINATION CHOICES</span>
-                </div>
               </article>
             ))}
           </div>
