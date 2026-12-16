@@ -55,17 +55,14 @@ export async function onRequest({ request, env }) {
       FROM factions f
       WHERE f.id = ?
         AND NOT EXISTS (
-          SELECT 1
-          FROM faction_eliminations e
+          SELECT 1 FROM faction_eliminations e
           WHERE e.faction_id = f.id
         )
     `).bind(factionId).first();
 
     if (!faction) {
       return new Response(
-        JSON.stringify({
-          error: "This faction has been eliminated or does not exist."
-        }),
+        JSON.stringify({ error: "This faction has been eliminated or does not exist." }),
         {
           status: 409,
           headers: { "Content-Type": "application/json" }
@@ -97,12 +94,10 @@ export async function onRequest({ request, env }) {
         (round_id, voter_id, faction_id)
       SELECT ?, ?, ?
       WHERE EXISTS (
-        SELECT 1
-        FROM factions f
+        SELECT 1 FROM factions f
         WHERE f.id = ?
           AND NOT EXISTS (
-            SELECT 1
-            FROM faction_eliminations e
+            SELECT 1 FROM faction_eliminations e
             WHERE e.faction_id = f.id
           )
       )
@@ -125,15 +120,16 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    const countryCode = request.cf?.country;
+    const rawCountryCode = request.cf?.country;
+    const countryCode =
+      typeof rawCountryCode === "string" &&
+      /^[A-Z]{2}$/.test(rawCountryCode) &&
+      rawCountryCode !== "XX"
+        ? rawCountryCode
+        : null;
 
-    // Keep the existing unique-voter country tracking.
     try {
-      if (
-        typeof countryCode === "string" &&
-        /^[A-Z]{2}$/.test(countryCode) &&
-        countryCode !== "XX"
-      ) {
+      if (countryCode) {
         await env.DB.prepare(`
           INSERT OR IGNORE INTO voter_countries
             (voter_id, country_code)
@@ -144,7 +140,6 @@ export async function onRequest({ request, env }) {
       console.error("Country tracking failed:", countryError);
     }
 
-    // Record the vote and its country for the live activity feed.
     try {
       await env.DB.prepare(`
         INSERT INTO game_activity (
@@ -157,11 +152,7 @@ export async function onRequest({ request, env }) {
       `).bind(
         factionId,
         round.round_number,
-        typeof countryCode === "string" &&
-          /^[A-Z]{2}$/.test(countryCode) &&
-          countryCode !== "XX"
-          ? countryCode
-          : null
+        countryCode
       ).run();
     } catch (activityError) {
       console.error("Activity logging failed:", activityError);
@@ -171,11 +162,16 @@ export async function onRequest({ request, env }) {
       JSON.stringify({
         success: true,
         roundNumber: round.round_number,
-        factionId
+        factionId,
+        countryCode,
+        countryDetected: Boolean(countryCode)
       }),
       {
         status: 200,
-        headers: { "Content-Type": "application/json" }
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store"
+        }
       }
     );
 
