@@ -266,9 +266,9 @@ export default function App() {
         </div>
 
         <div className="hero-content">
-          <h1>
-            ONE WORLD<span className="hero-period">.</span>
-            <span className="hero-gold-line">EVERY RELIGION<span className="hero-period">.</span></span>
+          <h1 className="hero-title-3d">
+            <span className="hero-white-line">ONE WORLD</span>
+            <span className="hero-gold-line">EVERY RELIGION</span>
           </h1>
 
           <p>
