@@ -230,7 +230,7 @@ export default function App() {
       }
 
       setSelected(name);
-      setMessage("Your survival support has been recorded.");
+      setMessage("Your elimination choice has been recorded.");
       await loadData();
     } catch (error) {
       setMessage("Submission error: " + error.message);
@@ -284,7 +284,7 @@ export default function App() {
 
       <section className="metrics">
         <div>
-          <small>TOTAL SURVIVAL SUPPORT</small>
+          <small>TOTAL ELIMINATION CHOICES</small>
           <strong>{total.toLocaleString()}</strong>
         </div>
         <div>
@@ -306,7 +306,7 @@ export default function App() {
 
         <div className="notice">
           <span>✦</span>
-          <p>Support the continued survival of a faction in this game. Eliminations are fictional game outcomes, not real-world judgments or rankings of religions or their followers.</p>
+          <p>Choose a faction for elimination in this fictional strategy game. Game outcomes are not real-world judgments or rankings of religions or their followers.</p>
         </div>
 
         {loading && <div className="confirmation">Connecting to the arena...</div>}
@@ -314,7 +314,7 @@ export default function App() {
 
         {selected && (
           <div className="confirmation">
-            Survival support recorded for {selected}.
+            Your elimination choice has been recorded for {selected}.
           </div>
         )}
 
@@ -337,22 +337,16 @@ export default function App() {
                 <h3>{f.name}</h3>
 
                 <div className="vote-count">
-                  {f.votes.toLocaleString()} <span>SURVIVAL SUPPORT</span>
+                  {f.votes.toLocaleString()} <span>ELIMINATION CHOICES</span>
                 </div>
 
                 <button
                   onClick={() => vote(f.id, f.name)}
                   disabled={Boolean(selected) || submitting || !round || remaining === 0}
                 >
-                  {selected === f.name
-                    ? "SUPPORT RECORDED ✓"
-                    : selected
-                      ? "SUPPORT ALREADY GIVEN"
-                      : !round || remaining === 0
-                        ? "ROUND CLOSED"
-                        : submitting
-                          ? "SUBMITTING..."
-                          : "KEEP THIS FACTION IN"}
+                  {selected || submitting || !round || remaining === 0
+                    ? "—"
+                    : "ELIMINATE"}
                 </button>
               </article>
             ))}
