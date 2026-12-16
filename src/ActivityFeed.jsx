@@ -34,12 +34,36 @@ export default function ActivityFeed() {
     return () => clearInterval(interval);
   }, []);
 
+  function getCountryFlag(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) return "🌍";
+
+    return String.fromCodePoint(
+      ...[...code].map(char => 127397 + char.charCodeAt(0))
+    );
+  }
+
+  function getCountryName(code) {
+    if (!code || !/^[A-Z]{2}$/.test(code)) {
+      return "Someone from around the world";
+    }
+
+    try {
+      return new Intl.DisplayNames(["en"], {
+        type: "region"
+      }).of(code) || "Unknown country";
+    } catch {
+      return "Unknown country";
+    }
+  }
+
   function getEvent(event) {
+    const country = getCountryName(event.country_code);
+
     if (event.event_type === "vote") {
       return {
-        icon: "⚡",
-        title: "A new vote was cast",
-        detail: event.faction_name || "Unknown faction",
+        icon: getCountryFlag(event.country_code),
+        title: `Someone from ${country}`,
+        detail: `voted to eliminate ${event.faction_name || "a faction"}`,
         color: "#d6ad62"
       };
     }
@@ -47,8 +71,8 @@ export default function ActivityFeed() {
     if (event.event_type === "elimination") {
       return {
         icon: "✦",
-        title: "Faction eliminated",
-        detail: event.faction_name || "Unknown faction",
+        title: "Official game elimination",
+        detail: `${event.faction_name || "A faction"} was eliminated`,
         color: "#e47c69"
       };
     }
@@ -63,7 +87,7 @@ export default function ActivityFeed() {
     }
 
     return {
-      icon: "•",
+      icon: "🌍",
       title: "Game activity",
       detail: "",
       color: "#d6ad62"
@@ -73,15 +97,24 @@ export default function ActivityFeed() {
   function formatTime(value) {
     if (!value) return "Recently";
 
-    const date = new Date(value.replace(" ", "T") + "Z");
+    const date = new Date(
+      value.includes("Z") ? value : value.replace(" ", "T") + "Z"
+    );
 
     if (Number.isNaN(date.getTime())) return "Recently";
 
-    return date.toLocaleString([], {
+    const seconds = Math.max(
+      0,
+      Math.floor((Date.now() - date.getTime()) / 1000)
+    );
+
+    if (seconds < 60) return "Just now";
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} hr ago`;
+
+    return date.toLocaleDateString([], {
       day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit"
+      month: "short"
     });
   }
 
@@ -90,9 +123,9 @@ export default function ActivityFeed() {
       <div style={styles.header}>
         <div>
           <div style={styles.eyebrow}>THE GLOBAL ARENA</div>
-          <h2 style={styles.heading}>Live Activity</h2>
+          <h2 style={styles.heading}>Live Global Activity</h2>
           <p style={styles.subtitle}>
-            The latest events from the game.
+            Votes happening around the world.
           </p>
         </div>
 
@@ -105,31 +138,25 @@ export default function ActivityFeed() {
       <div style={styles.divider}></div>
 
       {loading ? (
-        <div style={styles.empty}>Loading activity...</div>
+        <div style={styles.empty}>Loading global activity...</div>
       ) : error ? (
         <div style={styles.empty}>
           Activity is temporarily unavailable.
         </div>
       ) : activities.length === 0 ? (
         <div style={styles.empty}>
-          <div style={styles.emptyIcon}>◈</div>
+          <div style={styles.emptyIcon}>🌍</div>
           <strong>No activity yet</strong>
-          <p>The arena is waiting for its first recorded event.</p>
+          <p>The arena is waiting for its first recorded vote.</p>
         </div>
       ) : (
         <div style={styles.list}>
-          {activities.map((event) => {
+          {activities.map(event => {
             const item = getEvent(event);
 
             return (
               <div key={event.id} style={styles.event}>
-                <div
-                  style={{
-                    ...styles.eventIcon,
-                    color: item.color,
-                    borderColor: `${item.color}55`
-                  }}
-                >
+                <div style={styles.flag}>
                   {item.icon}
                 </div>
 
@@ -137,9 +164,11 @@ export default function ActivityFeed() {
                   <strong style={styles.eventTitle}>
                     {item.title}
                   </strong>
+
                   <span style={styles.eventDetail}>
                     {item.detail}
                   </span>
+
                   <span style={styles.time}>
                     {formatTime(event.created_at)}
                     {" · "}Round {event.round_number}
@@ -152,7 +181,7 @@ export default function ActivityFeed() {
       )}
 
       <div style={styles.footer}>
-        UPDATES AUTOMATICALLY EVERY 10 SECONDS
+        LIVE UPDATES · REFRESHES EVERY 10 SECONDS
       </div>
     </section>
   );
@@ -168,7 +197,7 @@ const styles = {
     background: "linear-gradient(145deg, #171b29, #0d111d)",
     color: "#f3eee4",
     boxShadow: "0 18px 45px rgba(0,0,0,0.22)",
-    marginTop: "28px"
+    marginTop: "20px"
   },
   header: {
     display: "flex",
@@ -184,7 +213,7 @@ const styles = {
   },
   heading: {
     fontFamily: "Georgia, serif",
-    fontSize: "27px",
+    fontSize: "25px",
     fontWeight: 500,
     margin: "8px 0 5px"
   },
@@ -224,7 +253,6 @@ const styles = {
     fontSize: "13px"
   },
   emptyIcon: {
-    color: "#c5a064",
     fontSize: "28px",
     marginBottom: "10px"
   },
@@ -239,17 +267,16 @@ const styles = {
     padding: "15px 0",
     borderBottom: "1px solid rgba(255,255,255,0.07)"
   },
-  eventIcon: {
-    width: "38px",
-    height: "38px",
-    minWidth: "38px",
+  flag: {
+    width: "42px",
+    minWidth: "42px",
+    height: "42px",
     display: "flex",
     justifyContent: "center",
     alignItems: "center",
-    border: "1px solid",
     borderRadius: "12px",
-    background: "rgba(255,255,255,0.025)",
-    fontSize: "17px"
+    background: "rgba(255,255,255,0.045)",
+    fontSize: "25px"
   },
   eventContent: {
     display: "flex",
