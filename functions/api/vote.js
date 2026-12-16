@@ -125,11 +125,10 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    // Record each voter once using Cloudflare's country code.
-    // No IP address or precise location is stored.
-    try {
-      const countryCode = request.cf?.country;
+    const countryCode = request.cf?.country;
 
+    // Keep the existing unique-voter country tracking.
+    try {
       if (
         typeof countryCode === "string" &&
         /^[A-Z]{2}$/.test(countryCode) &&
@@ -139,27 +138,30 @@ export async function onRequest({ request, env }) {
           INSERT OR IGNORE INTO voter_countries
             (voter_id, country_code)
           VALUES (?, ?)
-        `).bind(
-          voterId,
-          countryCode
-        ).run();
+        `).bind(voterId, countryCode).run();
       }
     } catch (countryError) {
       console.error("Country tracking failed:", countryError);
     }
 
-    // Record the successful vote for the live activity feed.
+    // Record the vote and its country for the live activity feed.
     try {
       await env.DB.prepare(`
         INSERT INTO game_activity (
           event_type,
           faction_id,
-          round_number
+          round_number,
+          country_code
         )
-        VALUES ('vote', ?, ?)
+        VALUES ('vote', ?, ?, ?)
       `).bind(
         factionId,
-        round.round_number
+        round.round_number,
+        typeof countryCode === "string" &&
+          /^[A-Z]{2}$/.test(countryCode) &&
+          countryCode !== "XX"
+          ? countryCode
+          : null
       ).run();
     } catch (activityError) {
       console.error("Activity logging failed:", activityError);
