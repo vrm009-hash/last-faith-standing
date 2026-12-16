@@ -266,48 +266,19 @@ export default function App() {
         </div>
 
         <div className="hero-content">
-          <div className="hero-overline">
-            <span className="hero-overline-line" />
-            THE WORLDWIDE STRATEGY EXPERIENCE
-            <span className="hero-overline-line" />
-          </div>
-
-          <div className="hero-edition">A GLOBAL GAME OF PARTICIPATION</div>
-
           <h1>
             ONE WORLD<span className="hero-period">.</span>
             <span className="hero-gold-line">EVERY RELIGION<span className="hero-period">.</span></span>
           </h1>
 
-          <div className="hero-divider">
-            <span />
-            <i>✦</i>
-            <span />
-          </div>
-
           <p>
-            Nine traditions. One evolving arena.
-            <br />
-            Take part in a global game of strategy and daily competition.
+            Choose your religion. Cast your vote. Follow the global competition.
           </p>
 
           <a href="#arena" className="hero-button hero-button-premium">
             <span>ENTER THE ARENA</span>
             <span className="hero-button-arrow">↗</span>
           </a>
-
-          <div className="hero-footnote">
-            <span>STRATEGY</span>
-            <i />
-            <span>PARTICIPATION</span>
-            <i />
-            <span>COMPETITION</span>
-          </div>
-        </div>
-
-        <div className="hero-bottom-line">
-          <span>LAST FAITH STANDING</span>
-          <span>THE GAME IS LIVE</span>
         </div>
       </header>
 
