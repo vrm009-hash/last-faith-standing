@@ -230,10 +230,10 @@ export default function App() {
       }
 
       setSelected(name);
-      setMessage("Your vote has been recorded successfully.");
+      setMessage("Your survival support has been recorded.");
       await loadData();
     } catch (error) {
-      setMessage("Voting error: " + error.message);
+      setMessage("Submission error: " + error.message);
     } finally {
       setSubmitting(false);
     }
@@ -251,11 +251,11 @@ export default function App() {
 
         <div className="nav-links">
           <a href="#arena">THE ARENA</a>
-          <a href="#rankings">RANKINGS</a>
+          <a href="#rankings">SURVIVAL RANKINGS</a>
           <a href="#activity">ACTIVITY</a>
         </div>
 
-        <div className="live"><i /> LIVE ARENA</div>
+        <div className="live"><i /> LIVE ELIMINATION</div>
       </nav>
 
       <header className="hero hero-premium">
@@ -272,7 +272,7 @@ export default function App() {
           </h1>
 
           <p>
-            Choose your religion. Cast your vote. Follow the global competition.
+            Choose your religion. Fight for survival. Follow the global elimination.
           </p>
 
           <a href="#arena" className="hero-button hero-button-premium">
@@ -284,7 +284,7 @@ export default function App() {
 
       <section className="metrics">
         <div>
-          <small>RECORDED GAME VOTES</small>
+          <small>TOTAL SURVIVAL SUPPORT</small>
           <strong>{total.toLocaleString()}</strong>
         </div>
         <div>
@@ -296,7 +296,7 @@ export default function App() {
       <section id="arena" className="section">
         <div className="section-top">
           <div>
-            <small className="kicker">01 / THE COMPETITION</small>
+            <small className="kicker">01 / THE ELIMINATION GAME</small>
             <h2>The Arena</h2>
           </div>
           <span className="round">{roundLabel} <i /> {round ? "LIVE" : "WAITING"}</span>
@@ -306,7 +306,7 @@ export default function App() {
 
         <div className="notice">
           <span>✦</span>
-          <p>Choose a faction to support in this demonstration. These are game votes, not real-world polling or religious rankings.</p>
+          <p>Support the continued survival of a faction in this game. Eliminations are fictional game outcomes, not real-world judgments or rankings of religions or their followers.</p>
         </div>
 
         {loading && <div className="confirmation">Connecting to the arena...</div>}
@@ -314,7 +314,7 @@ export default function App() {
 
         {selected && (
           <div className="confirmation">
-            Your vote has been recorded for {selected}.
+            Survival support recorded for {selected}.
           </div>
         )}
 
@@ -337,7 +337,7 @@ export default function App() {
                 <h3>{f.name}</h3>
 
                 <div className="vote-count">
-                  {f.votes.toLocaleString()} <span>GAME VOTES</span>
+                  {f.votes.toLocaleString()} <span>SURVIVAL SUPPORT</span>
                 </div>
 
                 <button
@@ -345,14 +345,14 @@ export default function App() {
                   disabled={Boolean(selected) || submitting || !round || remaining === 0}
                 >
                   {selected === f.name
-                    ? "VOTE RECORDED ✓"
+                    ? "SUPPORT RECORDED ✓"
                     : selected
-                      ? "VOTE ALREADY CAST"
+                      ? "SUPPORT ALREADY GIVEN"
                       : !round || remaining === 0
                         ? "ROUND CLOSED"
                         : submitting
                           ? "SUBMITTING..."
-                          : "SUPPORT RELIGION"}
+                          : "KEEP THIS FACTION IN"}
                 </button>
               </article>
             ))}
@@ -365,7 +365,7 @@ export default function App() {
       <section id="rankings" className="section ranking-section">
         <div className="section-top">
           <div>
-            <small className="kicker">02 / LIVE STANDINGS</small>
+            <small className="kicker">02 / LIVE SURVIVAL STANDINGS</small>
             <h2>The Rankings</h2>
           </div>
           <span className="round">LIVE DATA</span>
@@ -399,8 +399,8 @@ export default function App() {
         <section className="section">
           <div className="section-top">
             <div>
-              <small className="kicker">04 / ROUND HISTORY</small>
-              <h2>Eliminated Religions</h2>
+              <small className="kicker">04 / ELIMINATION HISTORY</small>
+              <h2>Eliminated Factions</h2>
             </div>
             <span className="round">{eliminated.length} ELIMINATED</span>
           </div>
