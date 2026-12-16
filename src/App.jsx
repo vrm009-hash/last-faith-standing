@@ -282,6 +282,18 @@ export default function App() {
         </div>
       </header>
 
+      <section id="activity" className="section">
+        <div className="section-top">
+          <div>
+            <small className="kicker">LIVE / GLOBAL VOTES</small>
+            <h2>Live Global Activity</h2>
+          </div>
+          <span className="round">LIVE FEED</span>
+        </div>
+
+        <ActivityFeed />
+      </section>
+
       <section className="metrics">
         <div>
           <small>TOTAL ELIMINATION CHOICES</small>
@@ -387,18 +399,6 @@ export default function App() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section id="activity" className="section">
-        <div className="section-top">
-          <div>
-            <small className="kicker">03 / THE LATEST EVENTS</small>
-            <h2>Inside the Arena</h2>
-          </div>
-          <span className="round">LIVE FEED</span>
-        </div>
-
-        <ActivityFeed />
       </section>
 
       {eliminated.length > 0 && (
