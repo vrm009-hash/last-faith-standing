@@ -14,12 +14,14 @@ const factions = [
   { id: "taoism", name: "Taoism", symbol: "☯" }
 ];
 
+const EARTH_TEXTURE =
+  "https://unpkg.com/three-globe@2.27.4/example/img/earth-blue-marble.jpg";
+
 export default function Arena3D({ liveFactions = [] }) {
   const mountRef = useRef(null);
   const previousVotes = useRef(null);
   const [pulsingFaction, setPulsingFaction] = useState(null);
 
-  // Only show factions supplied by the server.
   const activeFactions = liveFactions
     .map(item => factions.find(f => f.id === item.id))
     .filter(Boolean);
@@ -40,7 +42,11 @@ export default function Arena3D({ liveFactions = [] }) {
 
       if (changed) {
         setPulsingFaction(changed.id);
-        const timer = setTimeout(() => setPulsingFaction(null), 1600);
+        const timer = setTimeout(
+          () => setPulsingFaction(null),
+          1600
+        );
+
         previousVotes.current = currentVotes;
         return () => clearTimeout(timer);
       }
@@ -53,9 +59,12 @@ export default function Arena3D({ liveFactions = [] }) {
     const container = mountRef.current;
     if (!container) return;
 
+    let animationId;
+    let disposed = false;
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#070b19");
-    scene.fog = new THREE.FogExp2("#070b19", 0.012);
+    scene.fog = new THREE.FogExp2("#070b19", 0.009);
 
     const camera = new THREE.PerspectiveCamera(
       40,
@@ -63,6 +72,7 @@ export default function Arena3D({ liveFactions = [] }) {
       0.1,
       100
     );
+
     camera.position.set(0, 5, 15);
     camera.lookAt(0, 0, 0);
 
@@ -71,123 +81,187 @@ export default function Arena3D({ liveFactions = [] }) {
       alpha: true
     });
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, 2)
+    );
+
+    renderer.setSize(
+      container.clientWidth,
+      container.clientHeight
+    );
+
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.2;
+
     container.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight("#8294c9", 1.5));
+    scene.add(new THREE.AmbientLight("#ffffff", 1.5));
 
-    const goldLight = new THREE.PointLight("#ffc66e", 100, 30);
-    goldLight.position.set(0, 5, 4);
-    scene.add(goldLight);
+    const sunlight = new THREE.DirectionalLight("#fff0d5", 3);
+    sunlight.position.set(5, 4, 8);
+    scene.add(sunlight);
 
-    const blueLight = new THREE.PointLight("#356bff", 150, 30);
-    blueLight.position.set(-6, 2, -5);
-    scene.add(blueLight);
+    const blueFill = new THREE.DirectionalLight("#427dff", 1.1);
+    blueFill.position.set(-7, 2, -5);
+    scene.add(blueFill);
 
     const world = new THREE.Group();
-
-    const globe = new THREE.Mesh(
-      new THREE.SphereGeometry(2.15, 64, 64),
-      new THREE.MeshPhysicalMaterial({
-        color: "#173c70",
-        metalness: 0.55,
-        roughness: 0.28,
-        emissive: "#092451",
-        emissiveIntensity: 0.8,
-        clearcoat: 1
-      })
-    );
-    world.add(globe);
-
-    const grid = new THREE.Mesh(
-      new THREE.SphereGeometry(2.19, 24, 16),
-      new THREE.MeshBasicMaterial({
-        color: "#65baff",
-        wireframe: true,
-        transparent: true,
-        opacity: 0.25
-      })
-    );
-    world.add(grid);
-
-    const core = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.48, 2),
-      new THREE.MeshStandardMaterial({
-        color: "#ffe2a0",
-        emissive: "#e9a63e",
-        emissiveIntensity: 2,
-        metalness: 0.8,
-        roughness: 0.15
-      })
-    );
-    world.add(core);
     scene.add(world);
 
-    const orbit1 = new THREE.Mesh(
-      new THREE.TorusGeometry(3.2, 0.035, 12, 120),
+    // REAL EARTH
+    const earthGeometry = new THREE.SphereGeometry(
+      2.15,
+      96,
+      96
+    );
+
+    const earthMaterial = new THREE.MeshPhongMaterial({
+      color: "#ffffff",
+      specular: new THREE.Color("#344b68"),
+      shininess: 12
+    });
+
+    const earth = new THREE.Mesh(
+      earthGeometry,
+      earthMaterial
+    );
+
+    world.add(earth);
+
+    // Load realistic Earth imagery.
+    const textureLoader = new THREE.TextureLoader();
+    textureLoader.setCrossOrigin("anonymous");
+
+    const earthTexture = textureLoader.load(
+      EARTH_TEXTURE,
+      texture => {
+        if (disposed) {
+          texture.dispose();
+          return;
+        }
+
+        texture.colorSpace = THREE.SRGBColorSpace;
+        earthMaterial.map = texture;
+        earthMaterial.color.set("#ffffff");
+        earthMaterial.needsUpdate = true;
+      },
+      undefined,
+      error => {
+        console.warn("Earth texture could not be loaded:", error);
+      }
+    );
+
+    // Natural atmospheric rim.
+    const atmosphere = new THREE.Mesh(
+      new THREE.SphereGeometry(2.23, 64, 64),
       new THREE.MeshBasicMaterial({
-        color: "#e6b85d",
+        color: "#4b9dff",
         transparent: true,
-        opacity: 0.85
+        opacity: 0.16,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
       })
     );
+
+    world.add(atmosphere);
+
+    // Subtle outer atmosphere.
+    const outerGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(2.34, 64, 64),
+      new THREE.MeshBasicMaterial({
+        color: "#286bca",
+        transparent: true,
+        opacity: 0.055,
+        side: THREE.BackSide,
+        depthWrite: false
+      })
+    );
+
+    world.add(outerGlow);
+
+    // Elegant orbital rings.
+    const orbitMaterials = [];
+
+    const createOrbit = (radius, thickness, color, opacity) => {
+      const material = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity
+      });
+
+      orbitMaterials.push(material);
+
+      const orbit = new THREE.Mesh(
+        new THREE.TorusGeometry(
+          radius,
+          thickness,
+          12,
+          160
+        ),
+        material
+      );
+
+      return orbit;
+    };
+
+    const orbit1 = createOrbit(3.15, 0.025, "#e6b85d", 0.65);
     orbit1.rotation.x = 1.1;
     orbit1.rotation.y = 0.25;
     scene.add(orbit1);
 
-    const orbit2 = new THREE.Mesh(
-      new THREE.TorusGeometry(3.7, 0.025, 12, 120),
-      new THREE.MeshBasicMaterial({
-        color: "#438cff",
-        transparent: true,
-        opacity: 0.7
-      })
-    );
+    const orbit2 = createOrbit(3.65, 0.018, "#438cff", 0.48);
     orbit2.rotation.x = 0.8;
     orbit2.rotation.y = -0.5;
     scene.add(orbit2);
 
-    const orbit3 = new THREE.Mesh(
-      new THREE.TorusGeometry(4.3, 0.018, 12, 120),
-      new THREE.MeshBasicMaterial({
-        color: "#e6b85d",
-        transparent: true,
-        opacity: 0.7
-      })
-    );
+    const orbit3 = createOrbit(4.15, 0.014, "#e6b85d", 0.4);
     orbit3.rotation.x = 1.35;
     orbit3.rotation.y = 0.8;
     scene.add(orbit3);
+
+    // Fine orbital connection paths.
+    const connectionMaterials = [];
 
     for (let i = 0; i < 9; i++) {
       const angle = (i / 9) * Math.PI * 2;
 
       const curve = new THREE.QuadraticBezierCurve3(
         new THREE.Vector3(
-          Math.cos(angle) * 2.3, 0, Math.sin(angle) * 2.3
+          Math.cos(angle) * 2.3,
+          0,
+          Math.sin(angle) * 2.3
         ),
         new THREE.Vector3(
-          Math.cos(angle) * 3.8, 0.7, Math.sin(angle) * 3.8
+          Math.cos(angle) * 3.8,
+          0.7,
+          Math.sin(angle) * 3.8
         ),
         new THREE.Vector3(
-          Math.cos(angle) * 5.2, 0, Math.sin(angle) * 5.2
+          Math.cos(angle) * 5.2,
+          0,
+          Math.sin(angle) * 5.2
         )
       );
 
-      scene.add(new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 32, 0.018, 6, false),
-        new THREE.MeshBasicMaterial({
-          color: i % 2 === 0 ? "#d9ad62" : "#477dff",
-          transparent: true,
-          opacity: 0.65
-        })
-      ));
+      const material = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? "#d9ad62" : "#477dff",
+        transparent: true,
+        opacity: 0.38
+      });
+
+      connectionMaterials.push(material);
+
+      scene.add(
+        new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 32, 0.012, 6, false),
+          material
+        )
+      );
     }
 
+    // Background stars.
     const positions = new Float32Array(750 * 3);
 
     for (let i = 0; i < 750; i++) {
@@ -197,41 +271,44 @@ export default function Arena3D({ liveFactions = [] }) {
     }
 
     const particleGeometry = new THREE.BufferGeometry();
+
     particleGeometry.setAttribute(
       "position",
       new THREE.BufferAttribute(positions, 3)
     );
 
+    const particleMaterial = new THREE.PointsMaterial({
+      color: "#e9c98e",
+      size: 0.045,
+      transparent: true,
+      opacity: 0.7
+    });
+
     const particles = new THREE.Points(
       particleGeometry,
-      new THREE.PointsMaterial({
-        color: "#e9c98e",
-        size: 0.055,
-        transparent: true,
-        opacity: 0.8
-      })
+      particleMaterial
     );
+
     scene.add(particles);
 
+    // Animation.
     const clock = new THREE.Clock();
-    let animationId;
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
+
       const t = clock.getElapsedTime();
 
-      globe.rotation.y = t * 0.12;
-      grid.rotation.y = -t * 0.09;
-      core.rotation.y = t * 0.6;
+      earth.rotation.y = t * 0.10;
 
-      orbit1.rotation.z = t * 0.13;
-      orbit2.rotation.z = -t * 0.1;
-      orbit3.rotation.z = t * 0.07;
+      orbit1.rotation.z = t * 0.10;
+      orbit2.rotation.z = -t * 0.08;
+      orbit3.rotation.z = t * 0.06;
 
-      particles.rotation.y = t * 0.009;
+      particles.rotation.y = t * 0.008;
 
-      camera.position.x = Math.sin(t * 0.16) * 0.45;
-      camera.position.y = 5 + Math.sin(t * 0.22) * 0.2;
+      camera.position.x = Math.sin(t * 0.12) * 0.35;
+      camera.position.y = 5 + Math.sin(t * 0.18) * 0.15;
       camera.lookAt(0, 0, 0);
 
       renderer.render(scene, camera);
@@ -242,10 +319,12 @@ export default function Arena3D({ liveFactions = [] }) {
     const resize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
+
       if (!width || !height) return;
 
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+
       renderer.setSize(width, height);
     };
 
@@ -253,6 +332,8 @@ export default function Arena3D({ liveFactions = [] }) {
     observer.observe(container);
 
     return () => {
+      disposed = true;
+
       cancelAnimationFrame(animationId);
       observer.disconnect();
 
@@ -268,6 +349,10 @@ export default function Arena3D({ liveFactions = [] }) {
         }
       });
 
+      earthTexture.dispose();
+      orbitMaterials.forEach(material => material.dispose());
+      connectionMaterials.forEach(material => material.dispose());
+
       renderer.dispose();
 
       if (container.contains(renderer.domElement)) {
@@ -276,8 +361,11 @@ export default function Arena3D({ liveFactions = [] }) {
     };
   }, []);
 
-  const leader = liveFactions.reduce((best, item) =>
-    !best || Number(item.votes) > Number(best.votes) ? item : best,
+  const leader = liveFactions.reduce(
+    (best, item) =>
+      !best || Number(item.votes) > Number(best.votes)
+        ? item
+        : best,
     null
   );
 
@@ -306,6 +394,7 @@ export default function Arena3D({ liveFactions = [] }) {
             transform: scale(1);
             box-shadow: 0 0 18px #d9a44155;
           }
+
           50% {
             transform: scale(1.35);
             box-shadow: 0 0 35px #ffe19b;
@@ -341,7 +430,8 @@ export default function Arena3D({ liveFactions = [] }) {
         {activeFactions.map((faction, index) => {
           const angle =
             (index / Math.max(activeFactions.length, 1)) *
-            Math.PI * 2 - Math.PI / 2;
+              Math.PI * 2 -
+            Math.PI / 2;
 
           const x = 50 + Math.cos(angle) * 43;
           const y = 50 + Math.sin(angle) * 43;
