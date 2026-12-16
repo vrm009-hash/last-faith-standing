@@ -116,19 +116,11 @@ main {
 
 .hero {
   text-align: center;
-  padding: 112px 0 85px;
-}
-
-.hero-overline,
-.kicker {
-  color: var(--gold);
-  font-size: 10px;
-  letter-spacing: 3px;
-  font-weight: 800;
+  padding: 48px 0 38px;
 }
 
 .hero h1 {
-  margin: 25px 0 22px;
+  margin: 0 0 13px;
   font-family: 'Sora', sans-serif;
   font-size: clamp(48px, 8.5vw, 100px);
   line-height: 1.08;
@@ -146,9 +138,11 @@ main {
 }
 
 .hero p {
+  max-width: 700px;
+  margin: 0 auto;
   color: #b1b5c2;
   font-size: 14px;
-  line-height: 1.9;
+  line-height: 1.7;
   font-weight: 500;
 }
 
@@ -156,8 +150,8 @@ main {
   display: inline-flex;
   gap: 35px;
   align-items: center;
-  margin-top: 26px;
-  padding: 16px 25px;
+  margin-top: 20px;
+  padding: 15px 25px;
   border: 1px solid var(--gold);
   background: linear-gradient(110deg, #d9b66c12, #d9b66c03);
   color: var(--gold-light);
@@ -925,16 +919,24 @@ footer small {
   }
 
   .hero {
-    padding: 85px 0 65px;
+    padding: 34px 0 30px;
   }
 
   .hero h1 {
     font-size: clamp(38px, 9vw, 62px);
     letter-spacing: -2px;
+    margin-bottom: 12px;
   }
 
   .hero p {
+    max-width: 520px;
     font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .hero-button {
+    margin-top: 17px;
+    padding: 13px 20px;
   }
 
   .metrics {
