@@ -17,6 +17,12 @@ const factions = [
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe@2.27.4/example/img/earth-blue-marble.jpg";
 
+const NIGHT_TEXTURE =
+  "https://unpkg.com/three-globe@2.27.4/example/img/earth-night.jpg";
+
+const CLOUD_TEXTURE =
+  "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/textures/planets/earth_clouds_1024.png";
+
 export default function Arena3D({ liveFactions = [] }) {
   const mountRef = useRef(null);
   const previousVotes = useRef(null);
@@ -42,6 +48,7 @@ export default function Arena3D({ liveFactions = [] }) {
 
       if (changed) {
         setPulsingFaction(changed.id);
+
         const timer = setTimeout(
           () => setPulsingFaction(null),
           1600
@@ -59,16 +66,21 @@ export default function Arena3D({ liveFactions = [] }) {
     const container = mountRef.current;
     if (!container) return;
 
-    let animationId;
     let disposed = false;
+    let animationId;
+
+    const loadedTextures = [];
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#070b19");
     scene.fog = new THREE.FogExp2("#070b19", 0.009);
 
+    const width = container.clientWidth || 1;
+    const height = container.clientHeight || 1;
+
     const camera = new THREE.PerspectiveCamera(
       40,
-      container.clientWidth / container.clientHeight,
+      width / height,
       0.1,
       100
     );
@@ -85,17 +97,14 @@ export default function Arena3D({ liveFactions = [] }) {
       Math.min(window.devicePixelRatio || 1, 2)
     );
 
-    renderer.setSize(
-      container.clientWidth,
-      container.clientHeight
-    );
-
+    renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
 
     container.appendChild(renderer.domElement);
 
+    // Lighting
     scene.add(new THREE.AmbientLight("#ffffff", 1.5));
 
     const sunlight = new THREE.DirectionalLight("#fff0d5", 3);
@@ -109,7 +118,7 @@ export default function Arena3D({ liveFactions = [] }) {
     const world = new THREE.Group();
     scene.add(world);
 
-    // REAL EARTH
+    // REALISTIC EARTH
     const earthGeometry = new THREE.SphereGeometry(
       2.15,
       96,
@@ -119,7 +128,7 @@ export default function Arena3D({ liveFactions = [] }) {
     const earthMaterial = new THREE.MeshPhongMaterial({
       color: "#ffffff",
       specular: new THREE.Color("#344b68"),
-      shininess: 12
+      shininess: 14
     });
 
     const earth = new THREE.Mesh(
@@ -129,28 +138,78 @@ export default function Arena3D({ liveFactions = [] }) {
 
     world.add(earth);
 
-    // Load realistic Earth imagery.
+    // NIGHT-SIDE CITY LIGHTS
+    const nightMaterial = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    });
+
+    const nightLights = new THREE.Mesh(
+      new THREE.SphereGeometry(2.157, 96, 96),
+      nightMaterial
+    );
+
+    nightLights.renderOrder = 1;
+    world.add(nightLights);
+
+    // MOVING CLOUD LAYER
+    const cloudMaterial = new THREE.MeshPhongMaterial({
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+
+    const clouds = new THREE.Mesh(
+      new THREE.SphereGeometry(2.18, 96, 96),
+      cloudMaterial
+    );
+
+    clouds.renderOrder = 2;
+    world.add(clouds);
+
+    // Load external Earth textures safely.
     const textureLoader = new THREE.TextureLoader();
     textureLoader.setCrossOrigin("anonymous");
 
-    const earthTexture = textureLoader.load(
-      EARTH_TEXTURE,
-      texture => {
-        if (disposed) {
-          texture.dispose();
-          return;
-        }
+    const loadTexture = (url, onLoad) => {
+      const texture = textureLoader.load(
+        url,
+        loadedTexture => {
+          if (disposed) {
+            loadedTexture.dispose();
+            return;
+          }
 
-        texture.colorSpace = THREE.SRGBColorSpace;
-        earthMaterial.map = texture;
-        earthMaterial.color.set("#ffffff");
-        earthMaterial.needsUpdate = true;
-      },
-      undefined,
-      error => {
-        console.warn("Earth texture could not be loaded:", error);
-      }
-    );
+          loadedTexture.colorSpace = THREE.SRGBColorSpace;
+          onLoad(loadedTexture);
+        },
+        undefined,
+        error => {
+          console.warn("Globe texture failed to load:", url, error);
+        }
+      );
+
+      loadedTextures.push(texture);
+    };
+
+    loadTexture(EARTH_TEXTURE, texture => {
+      earthMaterial.map = texture;
+      earthMaterial.needsUpdate = true;
+    });
+
+    loadTexture(NIGHT_TEXTURE, texture => {
+      nightMaterial.map = texture;
+      nightMaterial.needsUpdate = true;
+    });
+
+    loadTexture(CLOUD_TEXTURE, texture => {
+      cloudMaterial.map = texture;
+      cloudMaterial.needsUpdate = true;
+    });
 
     // Natural atmospheric rim.
     const atmosphere = new THREE.Mesh(
@@ -167,7 +226,6 @@ export default function Arena3D({ liveFactions = [] }) {
 
     world.add(atmosphere);
 
-    // Subtle outer atmosphere.
     const outerGlow = new THREE.Mesh(
       new THREE.SphereGeometry(2.34, 64, 64),
       new THREE.MeshBasicMaterial({
@@ -182,17 +240,7 @@ export default function Arena3D({ liveFactions = [] }) {
     world.add(outerGlow);
 
     // Elegant orbital rings.
-    const orbitMaterials = [];
-
     const createOrbit = (radius, thickness, color, opacity) => {
-      const material = new THREE.MeshBasicMaterial({
-        color,
-        transparent: true,
-        opacity
-      });
-
-      orbitMaterials.push(material);
-
       const orbit = new THREE.Mesh(
         new THREE.TorusGeometry(
           radius,
@@ -200,30 +248,41 @@ export default function Arena3D({ liveFactions = [] }) {
           12,
           160
         ),
-        material
+        new THREE.MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity
+        })
       );
 
       return orbit;
     };
 
-    const orbit1 = createOrbit(3.15, 0.025, "#e6b85d", 0.65);
+    const orbit1 = createOrbit(
+      3.15, 0.025, "#e6b85d", 0.65
+    );
+
     orbit1.rotation.x = 1.1;
     orbit1.rotation.y = 0.25;
     scene.add(orbit1);
 
-    const orbit2 = createOrbit(3.65, 0.018, "#438cff", 0.48);
+    const orbit2 = createOrbit(
+      3.65, 0.018, "#438cff", 0.48
+    );
+
     orbit2.rotation.x = 0.8;
     orbit2.rotation.y = -0.5;
     scene.add(orbit2);
 
-    const orbit3 = createOrbit(4.15, 0.014, "#e6b85d", 0.4);
+    const orbit3 = createOrbit(
+      4.15, 0.014, "#e6b85d", 0.4
+    );
+
     orbit3.rotation.x = 1.35;
     orbit3.rotation.y = 0.8;
     scene.add(orbit3);
 
-    // Fine orbital connection paths.
-    const connectionMaterials = [];
-
+    // Orbital connection paths.
     for (let i = 0; i < 9; i++) {
       const angle = (i / 9) * Math.PI * 2;
 
@@ -245,18 +304,14 @@ export default function Arena3D({ liveFactions = [] }) {
         )
       );
 
-      const material = new THREE.MeshBasicMaterial({
-        color: i % 2 === 0 ? "#d9ad62" : "#477dff",
-        transparent: true,
-        opacity: 0.38
-      });
-
-      connectionMaterials.push(material);
-
       scene.add(
         new THREE.Mesh(
           new THREE.TubeGeometry(curve, 32, 0.012, 6, false),
-          material
+          new THREE.MeshBasicMaterial({
+            color: i % 2 === 0 ? "#d9ad62" : "#477dff",
+            transparent: true,
+            opacity: 0.38
+          })
         )
       );
     }
@@ -277,16 +332,14 @@ export default function Arena3D({ liveFactions = [] }) {
       new THREE.BufferAttribute(positions, 3)
     );
 
-    const particleMaterial = new THREE.PointsMaterial({
-      color: "#e9c98e",
-      size: 0.045,
-      transparent: true,
-      opacity: 0.7
-    });
-
     const particles = new THREE.Points(
       particleGeometry,
-      particleMaterial
+      new THREE.PointsMaterial({
+        color: "#e9c98e",
+        size: 0.045,
+        transparent: true,
+        opacity: 0.7
+      })
     );
 
     scene.add(particles);
@@ -299,7 +352,12 @@ export default function Arena3D({ liveFactions = [] }) {
 
       const t = clock.getElapsedTime();
 
+      // Earth and city lights rotate together.
       earth.rotation.y = t * 0.10;
+      nightLights.rotation.y = t * 0.10;
+
+      // Clouds move independently.
+      clouds.rotation.y = t * 0.112;
 
       orbit1.rotation.z = t * 0.10;
       orbit2.rotation.z = -t * 0.08;
@@ -316,16 +374,17 @@ export default function Arena3D({ liveFactions = [] }) {
 
     animate();
 
+    // Responsive resizing.
     const resize = () => {
-      const width = container.clientWidth;
-      const height = container.clientHeight;
+      const newWidth = container.clientWidth;
+      const newHeight = container.clientHeight;
 
-      if (!width || !height) return;
+      if (!newWidth || !newHeight) return;
 
-      camera.aspect = width / height;
+      camera.aspect = newWidth / newHeight;
       camera.updateProjectionMatrix();
 
-      renderer.setSize(width, height);
+      renderer.setSize(newWidth, newHeight);
     };
 
     const observer = new ResizeObserver(resize);
@@ -349,9 +408,7 @@ export default function Arena3D({ liveFactions = [] }) {
         }
       });
 
-      earthTexture.dispose();
-      orbitMaterials.forEach(material => material.dispose());
-      connectionMaterials.forEach(material => material.dispose());
+      loadedTextures.forEach(texture => texture.dispose());
 
       renderer.dispose();
 
@@ -485,4 +542,5 @@ export default function Arena3D({ liveFactions = [] }) {
       </div>
     </>
   );
-}
+            }
+      
