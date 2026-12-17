@@ -73,7 +73,6 @@ export default {
         if (tied.length > 1) {
           const random = new Uint32Array(1);
           crypto.getRandomValues(random);
-
           selected = tied[random[0] % tied.length];
 
           tieDetails = JSON.stringify({
@@ -92,10 +91,18 @@ export default {
         }
       }
 
-      const nextRoundNumber = await env.DB.prepare(`
+      const nextRoundResult = await env.DB.prepare(`
         SELECT COALESCE(MAX(round_number), 0) + 1 AS next_number
         FROM game_rounds
       `).first();
+
+      const nextChampionshipResult = await env.DB.prepare(`
+        SELECT COALESCE(MAX(championship_number), 0) + 1 AS next_number
+        FROM game_championships
+      `).first();
+
+      const nextRoundNumber = nextRoundResult.next_number;
+      const nextChampionshipNumber = nextChampionshipResult.next_number;
 
       const statements = [
         env.DB.prepare(`
@@ -229,7 +236,95 @@ export default {
             championship.id
           )
         );
+
+        // Immediately create the next championship.
+        statements.push(
+          env.DB.prepare(`
+            INSERT INTO game_championships (
+              championship_number,
+              status,
+              started_at
+            )
+            SELECT ?, 'active', CURRENT_TIMESTAMP
+            WHERE EXISTS (
+              SELECT 1
+              FROM game_championships
+              WHERE id = ?
+                AND status = 'completed'
+            )
+            AND NOT EXISTS (
+              SELECT 1
+              FROM game_championships
+              WHERE status = 'active'
+            )
+          `).bind(
+            nextChampionshipNumber,
+            championship.id
+          )
+        );
+
+        // Give the new championship its first 2-hour round.
+        statements.push(
+          env.DB.prepare(`
+            INSERT INTO game_rounds (
+              round_number,
+              starts_at,
+              ends_at,
+              status,
+              championship_id
+            )
+            SELECT
+              ?,
+              CURRENT_TIMESTAMP,
+              datetime('now', '+2 hours'),
+              'active',
+              id
+            FROM game_championships
+            WHERE championship_number = ?
+              AND status = 'active'
+              AND NOT EXISTS (
+                SELECT 1
+                FROM game_rounds
+                WHERE championship_id = game_championships.id
+                  AND status = 'active'
+              )
+          `).bind(
+            nextRoundNumber,
+            nextChampionshipNumber
+          )
+        );
+
+        // Record the opening of the new championship.
+        statements.push(
+          env.DB.prepare(`
+            INSERT INTO game_activity (
+              event_type,
+              faction_id,
+              round_number,
+              championship_id
+            )
+            SELECT
+              'round_started',
+              NULL,
+              r.round_number,
+              r.championship_id
+            FROM game_rounds r
+            JOIN game_championships c
+              ON c.id = r.championship_id
+            WHERE c.championship_number = ?
+              AND c.status = 'active'
+              AND r.status = 'active'
+              AND NOT EXISTS (
+                SELECT 1
+                FROM game_activity a
+                WHERE a.event_type = 'round_started'
+                  AND a.round_number = r.round_number
+                  AND a.championship_id = r.championship_id
+              )
+          `).bind(nextChampionshipNumber)
+        );
       } else {
+        // Later rounds last 1 hour.
         statements.push(
           env.DB.prepare(`
             INSERT INTO game_rounds (
@@ -261,7 +356,7 @@ export default {
                   AND status = 'active'
               )
           `).bind(
-            nextRoundNumber.next_number,
+            nextRoundNumber,
             championship.id,
             round.id,
             championship.id,
@@ -293,11 +388,11 @@ export default {
                 AND championship_id = ?
             )
           `).bind(
-            nextRoundNumber.next_number,
+            nextRoundNumber,
             championship.id,
-            nextRoundNumber.next_number,
+            nextRoundNumber,
             championship.id,
-            nextRoundNumber.next_number,
+            nextRoundNumber,
             championship.id
           )
         );
