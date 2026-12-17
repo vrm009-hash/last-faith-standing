@@ -720,9 +720,33 @@ export default function Arena3D({
 
           const votes = live ? Number(live.votes) || 0 : 0;
 
-          const isLeader =
-            leader && leader.id === faction.id 
-                                    })}
+                    const isLeader =
+            leader && leader.id === faction.id && votes > 0;
+
+          const isPulsing = pulsingFaction === faction.id;
+
+          return (
+            <div
+              className={`faction-orb ${isLeader ? "is-leading" : ""} ${isPulsing ? "just-voted" : ""}`}
+              key={faction.id}
+              style={{ left: `${x}%`, top: `${y}%` }}
+            >
+              <div className="faction-orb-symbol">{faction.symbol}</div>
+              <div className="faction-orb-name">{faction.name}</div>
+              <div className="faction-orb-votes">
+                {votes.toLocaleString()} VOTES
+              </div>
+              <button
+                type="button"
+                className="faction-orb-eliminate"
+                onClick={() => handleEliminate(faction)}
+                disabled={!canVote || submitting || Boolean(selected)}
+              >
+                {selected ? "CHOICE RECORDED" : submitting ? "SUBMITTING..." : "ELIMINATE"}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </>
   );
