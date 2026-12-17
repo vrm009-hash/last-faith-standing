@@ -130,7 +130,7 @@ export default function Arena3D({
 
   onVote?.(faction.id, faction.name);
 };
-  
+  useEffect(() => {
   
   
     const currentVotes = Object.fromEntries(
