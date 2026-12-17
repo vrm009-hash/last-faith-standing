@@ -737,13 +737,13 @@ export default function Arena3D({
                 {votes.toLocaleString()} VOTES
               </div>
               <button
-                type="button"
-                className="faction-orb-eliminate"
-                onClick={() => handleEliminate(faction)}
-                disabled={!canVote || submitting || Boolean(selected)}
-              >
-                {selected ? "CHOICE RECORDED" : submitting ? "SUBMITTING..." : "ELIMINATE"}
-              </button>
+  type="button"
+  className="faction-orb-eliminate"
+  onClick={() => handleEliminate(faction)}
+  disabled={!canVote || submitting || Boolean(selected)}
+>
+  {submitting ? "SUBMITTING..." : "ELIMINATE"}
+</button>
             </div>
           );
         })}
