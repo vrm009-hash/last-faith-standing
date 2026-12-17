@@ -11,18 +11,42 @@ export async function onRequestGet({ request, env }) {
       voterId = crypto.randomUUID().replaceAll("-", "");
     }
 
-    // Get the current active round.
-    const round = await env.DB.prepare(`
-      SELECT id, round_number, starts_at, ends_at
-      FROM game_rounds
+    // Find the current active championship.
+    const championship = await env.DB.prepare(`
+      SELECT
+        id,
+        championship_number,
+        status,
+        started_at
+      FROM game_championships
       WHERE status = 'active'
-        AND ends_at > datetime('now')
-      ORDER BY round_number DESC
+      ORDER BY championship_number DESC
       LIMIT 1
     `).first();
 
-    // Return only factions that have not been eliminated.
-    let result = await env.DB.prepare(`
+    // Find the active, unexpired round belonging to that championship.
+    let round = null;
+
+    if (championship) {
+      round = await env.DB.prepare(`
+        SELECT
+          id,
+          round_number,
+          starts_at,
+          ends_at,
+          championship_id
+        FROM game_rounds
+        WHERE championship_id = ?
+          AND status = 'active'
+          AND starts_at <= datetime('now')
+          AND ends_at > datetime('now')
+        ORDER BY round_number DESC
+        LIMIT 1
+      `).bind(championship.id).first();
+    }
+
+    // Load religions not eliminated in this championship.
+    const result = await env.DB.prepare(`
       SELECT
         f.id,
         f.name,
@@ -31,47 +55,59 @@ export async function onRequestGet({ request, env }) {
       LEFT JOIN game_round_votes rv
         ON rv.faction_id = f.id
         AND rv.round_id = ?
-      WHERE NOT EXISTS (
-        SELECT 1
-        FROM faction_eliminations e
-        WHERE e.faction_id = f.id
-      )
+      WHERE ? IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1
+          FROM faction_eliminations e
+          WHERE e.faction_id = f.id
+            AND e.championship_id = ?
+        )
       GROUP BY f.id, f.name
       ORDER BY votes DESC, f.name ASC
-    `).bind(round?.id || -1).all();
+    `).bind(
+      round?.id || -1,
+      championship?.id || null,
+      championship?.id || null
+    ).all();
 
-    // Get eliminated factions for the game's history.
-    const eliminatedResult = await env.DB.prepare(`
-      SELECT
-        f.id,
-        f.name,
-        e.votes_at_elimination,
-        e.eliminated_at,
-        r.round_number
-      FROM faction_eliminations e
-      JOIN factions f ON f.id = e.faction_id
-      JOIN game_rounds r ON r.id = e.round_id
-      ORDER BY e.id ASC
-    `).all();
+    // Load elimination history for this championship only.
+    const eliminatedResult = championship
+      ? await env.DB.prepare(`
+          SELECT
+            f.id,
+            f.name,
+            e.votes_at_elimination,
+            e.eliminated_at,
+            e.tie_break_details,
+            r.round_number
+          FROM faction_eliminations e
+          JOIN factions f ON f.id = e.faction_id
+          JOIN game_rounds r ON r.id = e.round_id
+          WHERE e.championship_id = ?
+          ORDER BY e.id ASC
+        `).bind(championship.id).all()
+      : { results: [] };
 
-    // Check whether this visitor has already voted this round.
+    // Check whether this visitor has already voted in this round.
     let previousVote = null;
 
     if (round) {
       const vote = await env.DB.prepare(`
         SELECT faction_id
         FROM game_round_votes
-        WHERE round_id = ? AND voter_id = ?
+        WHERE round_id = ?
+          AND voter_id = ?
       `).bind(round.id, voterId).first();
 
       previousVote = vote?.faction_id || null;
     }
 
     return new Response(JSON.stringify({
-      factions: result.results,
-      eliminatedFactions: eliminatedResult.results,
+      factions: result.results || [],
+      eliminatedFactions: eliminatedResult.results || [],
       previousVote,
-      round
+      round,
+      championship: championship || null
     }), {
       headers: {
         "Content-Type": "application/json",
@@ -85,6 +121,8 @@ export async function onRequestGet({ request, env }) {
     });
 
   } catch (error) {
+    console.error("Factions API error:", error);
+
     return new Response(JSON.stringify({
       error: "Unable to load factions.",
       details: error.message
