@@ -121,6 +121,25 @@ export default function ActivityFeed() {
     });
   }
 
+  // Display only the five latest activity entries.
+  const latestActivities = [...activities]
+    .sort((a, b) => {
+      const timeA = new Date(
+        (a.created_at || "").includes("Z")
+          ? a.created_at
+          : (a.created_at || "").replace(" ", "T") + "Z"
+      ).getTime();
+
+      const timeB = new Date(
+        (b.created_at || "").includes("Z")
+          ? b.created_at
+          : (b.created_at || "").replace(" ", "T") + "Z"
+      ).getTime();
+
+      return timeB - timeA;
+    })
+    .slice(0, 5);
+
   return (
     <section style={styles.panel}>
       <div style={styles.header}>
@@ -146,7 +165,7 @@ export default function ActivityFeed() {
         <div style={styles.empty}>
           Activity is temporarily unavailable.
         </div>
-      ) : activities.length === 0 ? (
+      ) : latestActivities.length === 0 ? (
         <div style={styles.empty}>
           <div style={styles.emptyIcon}>✦</div>
           <strong>No activity yet</strong>
@@ -154,7 +173,7 @@ export default function ActivityFeed() {
         </div>
       ) : (
         <div style={styles.list}>
-          {activities.map(event => {
+          {latestActivities.map(event => {
             const item = getEvent(event);
 
             return (
