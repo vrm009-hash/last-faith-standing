@@ -48,8 +48,68 @@ export default function Arena3D({
     null
   );
 
+  
   const handleEliminate = faction => {
     if (submitting || !canVote || selected) return;
+
+    // Cinematic elimination sound
+    try {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (AudioContextClass) {
+        const audio = new AudioContextClass();
+        const now = audio.currentTime;
+
+        audio.resume();
+
+        // Sword swing
+        const swing = audio.createOscillator();
+        const swingGain = audio.createGain();
+        const swingFilter = audio.createBiquadFilter();
+
+        swing.type = "sawtooth";
+        swing.frequency.setValueAtTime(700, now);
+        swing.frequency.exponentialRampToValueAtTime(90, now + 0.42);
+
+        swingFilter.type = "lowpass";
+        swingFilter.frequency.setValueAtTime(2400, now);
+        swingFilter.frequency.exponentialRampToValueAtTime(180, now + 0.42);
+
+        swingGain.gain.setValueAtTime(0.001, now);
+        swingGain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+        swingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+        swing.connect(swingFilter);
+        swingFilter.connect(swingGain);
+        swingGain.connect(audio.destination);
+
+        swing.start(now);
+        swing.stop(now + 0.46);
+
+        // Deep impact
+        const impact = audio.createOscillator();
+        const impactGain = audio.createGain();
+
+        impact.type = "sine";
+        impact.frequency.setValueAtTime(95, now + 0.22);
+        impact.frequency.exponentialRampToValueAtTime(35, now + 0.9);
+
+        impactGain.gain.setValueAtTime(0.001, now);
+        impactGain.gain.setValueAtTime(0.28, now + 0.22);
+        impactGain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+
+        impact.connect(impactGain);
+        impactGain.connect(audio.destination);
+
+        impact.start(now + 0.22);
+        impact.stop(now + 1.05);
+
+        setTimeout(() => audio.close(), 1400);
+      }
+    } catch (error) {
+      console.warn("Elimination sound unavailable:", error);
+    }
 
     setSlashKey(value => value + 1);
     setSlashActive(true);
@@ -61,12 +121,7 @@ export default function Arena3D({
 
     onVote?.(faction.id, faction.name);
   };
-
-  useEffect(() => {
-    return () => clearTimeout(slashTimer.current);
-  }, []);
-
-  useEffect(() => {
+  
     const currentVotes = Object.fromEntries(
       liveFactions.map(item => [
         item.id,
