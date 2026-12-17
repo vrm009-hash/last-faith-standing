@@ -16,10 +16,8 @@ const factions = [
 
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe@2.27.4/example/img/earth-blue-marble.jpg";
-
 const NIGHT_TEXTURE =
   "https://unpkg.com/three-globe@2.27.4/example/img/earth-night.jpg";
-
 const CLOUD_TEXTURE =
   "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/textures/planets/earth_clouds_1024.png";
 
@@ -42,7 +40,15 @@ export default function Arena3D({
     .map(item => factions.find(f => f.id === item.id))
     .filter(Boolean);
 
-  const handleEliminate = (faction) => {
+  const leader = liveFactions.reduce(
+    (best, item) =>
+      !best || Number(item.votes) > Number(best.votes)
+        ? item
+        : best,
+    null
+  );
+
+  const handleEliminate = faction => {
     if (submitting || !canVote || selected) return;
 
     setSlashKey(value => value + 1);
@@ -70,18 +76,18 @@ export default function Arena3D({
 
     if (previousVotes.current) {
       const changed = liveFactions.find(item => {
-        const old = previousVotes.current[item.id] ?? 0;
-        return Number(item.votes) > old;
+        return (
+          (Number(item.votes) || 0) >
+          (previousVotes.current[item.id] || 0)
+        );
       });
 
       if (changed) {
         setPulsingFaction(changed.id);
-
         const timer = setTimeout(
           () => setPulsingFaction(null),
           1600
         );
-
         previousVotes.current = currentVotes;
         return () => clearTimeout(timer);
       }
@@ -96,7 +102,6 @@ export default function Arena3D({
 
     let disposed = false;
     let animationId;
-
     const loadedTextures = [];
 
     const scene = new THREE.Scene();
@@ -112,7 +117,6 @@ export default function Arena3D({
       0.1,
       100
     );
-
     camera.position.set(0, 5, 15);
     camera.lookAt(0, 0, 0);
 
@@ -128,7 +132,6 @@ export default function Arena3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.2;
-
     container.appendChild(renderer.domElement);
 
     scene.add(new THREE.AmbientLight("#ffffff", 1.5));
@@ -174,8 +177,7 @@ export default function Arena3D({
     const cloudMaterial = new THREE.MeshPhongMaterial({
       transparent: true,
       opacity: 0.3,
-      depthWrite: false,
-      side: THREE.FrontSide
+      depthWrite: false
     });
 
     const clouds = new THREE.Mesh(
@@ -191,21 +193,17 @@ export default function Arena3D({
     const loadTexture = (url, onLoad) => {
       const texture = textureLoader.load(
         url,
-        loadedTexture => {
+        loaded => {
           if (disposed) {
-            loadedTexture.dispose();
+            loaded.dispose();
             return;
           }
-
-          loadedTexture.colorSpace = THREE.SRGBColorSpace;
-          onLoad(loadedTexture);
+          loaded.colorSpace = THREE.SRGBColorSpace;
+          onLoad(loaded);
         },
         undefined,
-        error => {
-          console.warn("Globe texture failed to load:", url, error);
-        }
+        error => console.warn("Texture failed:", url, error)
       );
-
       loadedTextures.push(texture);
     };
 
@@ -249,8 +247,8 @@ export default function Arena3D({
     );
     world.add(outerGlow);
 
-    const createOrbit = (radius, thickness, color, opacity) => {
-      return new THREE.Mesh(
+    const createOrbit = (radius, thickness, color, opacity) =>
+      new THREE.Mesh(
         new THREE.TorusGeometry(radius, thickness, 12, 160),
         new THREE.MeshBasicMaterial({
           color,
@@ -258,7 +256,6 @@ export default function Arena3D({
           opacity
         })
       );
-    };
 
     const orbit1 = createOrbit(3.15, 0.025, "#e6b85d", 0.65);
     orbit1.rotation.x = 1.1;
@@ -309,7 +306,6 @@ export default function Arena3D({
     }
 
     const positions = new Float32Array(750 * 3);
-
     for (let i = 0; i < 750; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 24;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 13;
@@ -337,7 +333,6 @@ export default function Arena3D({
 
     const animate = () => {
       animationId = requestAnimationFrame(animate);
-
       const t = clock.getElapsedTime();
 
       earth.rotation.y = t * 0.10;
@@ -362,7 +357,6 @@ export default function Arena3D({
     const resize = () => {
       const newWidth = container.clientWidth;
       const newHeight = container.clientHeight;
-
       if (!newWidth || !newHeight) return;
 
       camera.aspect = newWidth / newHeight;
@@ -375,7 +369,6 @@ export default function Arena3D({
 
     return () => {
       disposed = true;
-
       cancelAnimationFrame(animationId);
       observer.disconnect();
 
@@ -400,27 +393,80 @@ export default function Arena3D({
     };
   }, []);
 
-  const leader = liveFactions.reduce(
-    (best, item) =>
-      !best || Number(item.votes) > Number(best.votes)
-        ? item
-        : best,
-    null
-  );
-
   return (
     <>
       <style>{`
+        .living-arena {
+          position: relative;
+          width: 100%;
+          min-height: 650px;
+          overflow: hidden;
+          isolation: isolate;
+          border: 1px solid #b18a4a66;
+          border-radius: 18px;
+          background:
+            radial-gradient(ellipse at center, #15284a 0%, #080d1e 55%, #030611 100%);
+          color: #fff;
+        }
+
+        .living-arena-world {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+        }
+
+        .living-arena-world canvas {
+          display: block;
+          width: 100%;
+          height: 100%;
+        }
+
+        .living-arena-heading {
+          position: absolute;
+          top: 18px;
+          left: 0;
+          width: 100%;
+          z-index: 2;
+          text-align: center;
+          color: #eac77e;
+          font-size: 12px;
+          font-weight: 900;
+          letter-spacing: 4px;
+          text-shadow: 0 0 15px #d8a94c88;
+        }
+
+        .living-arena-center-label {
+          position: absolute;
+          top: 49%;
+          left: 50%;
+          z-index: 1;
+          transform: translate(-50%, -50%);
+          color: #d9c18c;
+          font-size: 10px;
+          letter-spacing: 3px;
+          white-space: nowrap;
+          text-shadow: 0 0 12px #000;
+          pointer-events: none;
+        }
+
         .faction-orb {
+          position: absolute;
+          z-index: 3;
+          transform: translate(-50%, -50%);
+          width: 112px;
+          padding: 10px 8px;
+          border: 1px solid #c59b5a99;
+          border-radius: 12px;
+          background: linear-gradient(145deg, #182746ee, #080e20f5);
+          box-shadow: 0 8px 24px #0009, inset 0 0 15px #c59b5a18;
+          text-align: center;
           transition: box-shadow .35s ease, border-color .35s ease;
+          backdrop-filter: blur(8px);
         }
 
         .faction-orb.is-leading {
           border-color: #ffe09a;
-          box-shadow:
-            0 0 12px #ffc65e,
-            0 0 32px #ffc65e99,
-            inset 0 0 25px #ffc65e33;
+          box-shadow: 0 0 12px #ffc65e, 0 0 32px #ffc65e99;
           animation: leaderGlow 2s ease-in-out infinite;
         }
 
@@ -431,17 +477,19 @@ export default function Arena3D({
         .faction-orb-symbol {
           font-size: 25px;
           line-height: 1.2;
+          color: #f5d99b;
         }
 
         .faction-orb-name {
-          font-size: 12px;
+          margin-top: 4px;
+          font-size: 11px;
           font-weight: 800;
           line-height: 1.25;
           text-align: center;
         }
 
         .faction-orb-votes {
-          font-size: 11px;
+          font-size: 10px;
           opacity: .8;
           margin-top: 3px;
         }
@@ -452,12 +500,7 @@ export default function Arena3D({
           padding: 7px 4px;
           border: 1px solid #d9b66c;
           border-radius: 6px;
-          background: linear-gradient(
-            135deg,
-            #f5d995,
-            #bd8840 65%,
-            #785024
-          );
+          background: linear-gradient(135deg, #f5d995, #bd8840 65%, #785024);
           color: #17110a;
           font-size: 9px;
           font-weight: 900;
@@ -466,7 +509,7 @@ export default function Arena3D({
         }
 
         .faction-orb-eliminate:disabled {
-          opacity: .45;
+          opacity: .4;
           cursor: not-allowed;
         }
 
@@ -476,12 +519,7 @@ export default function Arena3D({
           z-index: 99999;
           pointer-events: none;
           overflow: hidden;
-          background: radial-gradient(
-            ellipse at center,
-            #65000d55 0%,
-            #210006dd 65%,
-            #050003 100%
-          );
+          background: radial-gradient(ellipse at center, #65000d55 0%, #210006dd 65%, #050003 100%);
           animation: lfsRedDarkness 2.3s ease-out forwards;
         }
 
@@ -499,20 +537,10 @@ export default function Arena3D({
           top: 50%;
           font-size: clamp(115px, 25vw, 270px);
           line-height: 1;
-          color: #fff;
-          text-shadow:
-            0 0 12px #fff,
-            0 0 28px #ff001e,
-            0 0 65px #ff001e,
-            0 0 100px #a00018;
-          transform:
-            translate(-50%, -50%)
-            rotate(-35deg)
-            translateX(-150vw)
-            scale(.65);
-          transform-origin: center;
-          animation:
-            lfsSwordStrike 1.05s cubic-bezier(.16,.8,.25,1) forwards;
+          color: white;
+          text-shadow: 0 0 12px white, 0 0 28px #ff001e, 0 0 65px #ff001e, 0 0 100px #a00018;
+          transform: translate(-50%, -50%) rotate(-35deg) translateX(-150vw) scale(.65);
+          animation: lfsSwordStrike 1.05s cubic-bezier(.16,.8,.25,1) forwards;
           filter: drop-shadow(0 0 20px #ff001e);
           white-space: nowrap;
         }
@@ -524,34 +552,9 @@ export default function Arena3D({
           left: -35%;
           top: 50%;
           transform: rotate(-24deg) scaleX(0);
-          transform-origin: center;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            #ff172f 18%,
-            #fff 50%,
-            #ff172f 82%,
-            transparent
-          );
-          box-shadow:
-            0 0 12px #ff001e,
-            0 0 35px #ff001e,
-            0 0 75px #ff001e;
-          animation:
-            lfsSlashStrike .9s .18s cubic-bezier(.15,.8,.2,1) forwards;
-        }
-
-        .lfs-vote-slash::after {
-          content: "";
-          position: absolute;
-          inset: -25px 0;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            #ff001e88,
-            transparent
-          );
-          filter: blur(16px);
+          background: linear-gradient(90deg, transparent, #ff172f 18%, white 50%, #ff172f 82%, transparent);
+          box-shadow: 0 0 12px #ff001e, 0 0 35px #ff001e, 0 0 75px #ff001e;
+          animation: lfsSlashStrike .9s .18s cubic-bezier(.15,.8,.2,1) forwards;
         }
 
         .lfs-vote-ring {
@@ -574,14 +577,11 @@ export default function Arena3D({
           width: 100%;
           text-align: center;
           transform: translateY(-50%);
-          color: #fff;
+          color: white;
           font-size: clamp(26px, 7vw, 64px);
           font-weight: 1000;
           letter-spacing: .22em;
-          text-shadow:
-            0 0 10px #ff001e,
-            0 0 30px #ff001e,
-            0 0 60px #8b0015;
+          text-shadow: 0 0 10px #ff001e, 0 0 30px #ff001e, 0 0 60px #8b0015;
           animation: lfsLabelReveal 1.5s .65s ease-out forwards;
           opacity: 0;
         }
@@ -601,41 +601,27 @@ export default function Arena3D({
 
         @keyframes lfsRedDarkness {
           0% { opacity: 0; }
-          10% { opacity: 1; }
-          75% { opacity: 1; }
+          10%, 75% { opacity: 1; }
           100% { opacity: 0; }
         }
 
         @keyframes lfsRedFlash {
-          0% { opacity: 0; }
+          0%, 100% { opacity: 0; }
           12% { opacity: .55; }
-          100% { opacity: 0; }
         }
 
         @keyframes lfsSwordStrike {
           0% {
-            transform:
-              translate(-50%, -50%)
-              rotate(-35deg)
-              translateX(-150vw)
-              scale(.65);
+            transform: translate(-50%, -50%) rotate(-35deg) translateX(-150vw) scale(.65);
             opacity: 0;
           }
           18% { opacity: 1; }
           55% {
-            transform:
-              translate(-50%, -50%)
-              rotate(-35deg)
-              translateX(0)
-              scale(1.15);
+            transform: translate(-50%, -50%) rotate(-35deg) translateX(0) scale(1.15);
             opacity: 1;
           }
           100% {
-            transform:
-              translate(-50%, -50%)
-              rotate(-35deg)
-              translateX(150vw)
-              scale(.9);
+            transform: translate(-50%, -50%) rotate(-35deg) translateX(150vw) scale(.9);
             opacity: 0;
           }
         }
@@ -643,56 +629,47 @@ export default function Arena3D({
         @keyframes lfsSlashStrike {
           0% { transform: rotate(-24deg) scaleX(0); }
           35% { transform: rotate(-24deg) scaleX(1); }
-          100% {
-            transform: rotate(-24deg) scaleX(1);
-            opacity: 0;
-          }
+          100% { transform: rotate(-24deg) scaleX(1); opacity: 0; }
         }
 
         @keyframes lfsShockwave {
-          0% {
-            transform: translate(-50%, -50%) scale(.2);
-            opacity: 1;
-          }
-          100% {
-            transform: translate(-50%, -50%) scale(7);
-            opacity: 0;
-          }
+          0% { transform: translate(-50%, -50%) scale(.2); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(7); opacity: 0; }
         }
 
         @keyframes lfsLabelReveal {
           0% { opacity: 0; letter-spacing: .8em; }
-          25% { opacity: 1; letter-spacing: .22em; }
-          75% { opacity: 1; }
+          25%, 75% { opacity: 1; letter-spacing: .22em; }
           100% { opacity: 0; }
         }
 
         @keyframes lfsEmbers {
-          0% {
-            opacity: 0;
-            transform: scale(.8);
-          }
+          0% { opacity: 0; transform: scale(.8); }
           25% { opacity: .95; }
-          100% {
-            opacity: 0;
-            transform: scale(1.2);
-          }
+          100% { opacity: 0; transform: scale(1.2); }
         }
 
         @keyframes votePulse {
-          0%, 100% {
-            transform: scale(1);
-            box-shadow: 0 0 18px #d9a44155;
-          }
-          50% {
-            transform: scale(1.35);
-            box-shadow: 0 0 35px #ffe19b;
-          }
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.35); }
         }
 
         @keyframes leaderGlow {
           0%, 100% { filter: brightness(1); }
           50% { filter: brightness(1.35); }
+        }
+
+        @media (max-width: 600px) {
+          .living-arena {
+            min-height: 720px;
+          }
+          .faction-orb {
+            width: 98px;
+            padding: 8px 5px;
+          }
+          .faction-orb-name {
+            font-size: 10px;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -741,29 +718,8 @@ export default function Arena3D({
           const votes = live ? Number(live.votes) || 0 : 0;
 
           const isLeader =
-            leader &&
-            leader.id === faction.id &&
-            votes > 0;
+            leader && leader.id === faction.id && votes > 0;
 
           const isPulsing = pulsingFaction === faction.id;
-          const hasVoted = Boolean(selected);
 
-          return (
-            <div
-              className={[
-                "faction-orb",
-                isLeader ? "is-leading" : "",
-                isPulsing ? "just-voted" : ""
-              ].join(" ")}
-              key={faction.id}
-              style={{
-                left: `${x}%`,
-                top: `${y}%`,
-                "--orb-delay": `${index * 0.18}s`
-              }}
-            >
-              <div className="faction-orb-symbol">
-                {faction.symbol}
-              </div>
-
-              <div className
+          
