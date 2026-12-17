@@ -49,94 +49,88 @@ export default function Arena3D({
   );
 
   
-  
   const handleEliminate = faction => {
-    if (submitting || !canVote || selected) return;
+  if (submitting || !canVote || selected) return;
 
-    try {
-      const AudioContextClass =
-        window.AudioContext || window.webkitAudioContext;
+  // Start audio immediately inside the button tap (Android-friendly)
+  try {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
 
-      if (AudioContextClass) {
-        const audio = new AudioContextClass();
+    if (AudioContextClass) {
+      const audio = new AudioContextClass();
+      audio.resume();
 
-        const playSound = async () => {
-          await audio.resume();
+      const now = audio.currentTime;
 
-          const now = audio.currentTime;
+      // Metallic sword sweep
+      const buffer = audio.createBuffer(
+        1,
+        Math.floor(audio.sampleRate * 0.55),
+        audio.sampleRate
+      );
 
-          // Metallic sword sweep
-          const buffer = audio.createBuffer(
-            1,
-            audio.sampleRate * 0.5,
-            audio.sampleRate
-          );
+      const data = buffer.getChannelData(0);
 
-          const data = buffer.getChannelData(0);
-
-          for (let i = 0; i < data.length; i++) {
-            data[i] = (Math.random() * 2 - 1) *
-              (1 - i / data.length);
-          }
-
-          const noise = audio.createBufferSource();
-          noise.buffer = buffer;
-
-          const filter = audio.createBiquadFilter();
-          filter.type = "bandpass";
-          filter.frequency.setValueAtTime(2200, now);
-          filter.frequency.exponentialRampToValueAtTime(250, now + 0.5);
-          filter.Q.value = 0.8;
-
-          const noiseGain = audio.createGain();
-          noiseGain.gain.setValueAtTime(0.001, now);
-          noiseGain.gain.linearRampToValueAtTime(0.3, now + 0.04);
-          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
-
-          noise.connect(filter);
-          filter.connect(noiseGain);
-          noiseGain.connect(audio.destination);
-          noise.start(now);
-
-          // Deep cinematic impact
-          const bass = audio.createOscillator();
-          const bassGain = audio.createGain();
-
-          bass.type = "sine";
-          bass.frequency.setValueAtTime(110, now + 0.2);
-          bass.frequency.exponentialRampToValueAtTime(38, now + 1);
-
-          bassGain.gain.setValueAtTime(0.001, now);
-          bassGain.gain.setValueAtTime(0.4, now + 0.2);
-          bassGain.gain.exponentialRampToValueAtTime(0.001, now + 1);
-
-          bass.connect(bassGain);
-          bassGain.connect(audio.destination);
-          bass.start(now + 0.2);
-          bass.stop(now + 1.05);
-
-          setTimeout(() => audio.close(), 1500);
-        };
-
-        playSound().catch(error => {
-          console.warn("Audio playback failed:", error);
-          audio.close();
-        });
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) *
+          (1 - i / data.length);
       }
-    } catch (error) {
-      console.warn("Elimination sound unavailable:", error);
+
+      const noise = audio.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audio.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2400, now);
+      filter.frequency.exponentialRampToValueAtTime(180, now + 0.5);
+
+      const noiseGain = audio.createGain();
+      noiseGain.gain.setValueAtTime(0.001, now);
+      noiseGain.gain.linearRampToValueAtTime(0.35, now + 0.04);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(audio.destination);
+
+      noise.start(now);
+
+      // Deep cinematic impact
+      const bass = audio.createOscillator();
+      const bassGain = audio.createGain();
+
+      bass.type = "sine";
+      bass.frequency.setValueAtTime(100, now + 0.18);
+      bass.frequency.exponentialRampToValueAtTime(35, now + 0.95);
+
+      bassGain.gain.setValueAtTime(0.001, now);
+      bassGain.gain.setValueAtTime(0.45, now + 0.18);
+      bassGain.gain.exponentialRampToValueAtTime(0.001, now + 1);
+
+      bass.connect(bassGain);
+      bassGain.connect(audio.destination);
+
+      bass.start(now + 0.18);
+      bass.stop(now + 1.05);
+
+      setTimeout(() => audio.close(), 1500);
     }
+  } catch (error) {
+    console.warn("Elimination sound unavailable:", error);
+  }
 
-    setSlashKey(value => value + 1);
-    setSlashActive(true);
+  setSlashKey(value => value + 1);
+  setSlashActive(true);
 
-    clearTimeout(slashTimer.current);
-    slashTimer.current = setTimeout(() => {
-      setSlashActive(false);
-    }, 2300);
+  clearTimeout(slashTimer.current);
+  slashTimer.current = setTimeout(() => {
+    setSlashActive(false);
+  }, 2300);
 
-    onVote?.(faction.id, faction.name);
-  };
+  onVote?.(faction.id, faction.name);
+};
+  
   
   
     const currentVotes = Object.fromEntries(
