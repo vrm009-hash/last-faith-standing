@@ -11,30 +11,33 @@ export async function onRequestGet({ request, env }) {
       voterId = crypto.randomUUID().replaceAll("-", "");
     }
 
-    // Find the current active championship.
     const championship = await env.DB.prepare(`
-      SELECT
-        id,
-        championship_number,
-        status,
-        started_at
+      SELECT id, championship_number, status, started_at
       FROM game_championships
       WHERE status = 'active'
       ORDER BY championship_number DESC
       LIMIT 1
     `).first();
 
-    // Find the active, unexpired round belonging to that championship.
+    const latestChampion = await env.DB.prepare(`
+      SELECT
+        c.id,
+        c.championship_number,
+        c.completed_at,
+        f.name
+      FROM game_championships c
+      JOIN factions f ON f.id = c.champion_faction_id
+      WHERE c.status = 'completed'
+        AND c.champion_faction_id IS NOT NULL
+      ORDER BY c.championship_number DESC
+      LIMIT 1
+    `).first();
+
     let round = null;
 
     if (championship) {
       round = await env.DB.prepare(`
-        SELECT
-          id,
-          round_number,
-          starts_at,
-          ends_at,
-          championship_id
+        SELECT id, round_number, starts_at, ends_at, championship_id
         FROM game_rounds
         WHERE championship_id = ?
           AND status = 'active'
@@ -45,16 +48,11 @@ export async function onRequestGet({ request, env }) {
       `).bind(championship.id).first();
     }
 
-    // Load religions not eliminated in this championship.
     const result = await env.DB.prepare(`
-      SELECT
-        f.id,
-        f.name,
-        COUNT(rv.voter_id) AS votes
+      SELECT f.id, f.name, COUNT(rv.voter_id) AS votes
       FROM factions f
       LEFT JOIN game_round_votes rv
-        ON rv.faction_id = f.id
-        AND rv.round_id = ?
+        ON rv.faction_id = f.id AND rv.round_id = ?
       WHERE ? IS NOT NULL
         AND NOT EXISTS (
           SELECT 1
@@ -70,7 +68,6 @@ export async function onRequestGet({ request, env }) {
       championship?.id || null
     ).all();
 
-    // Load elimination history for this championship only.
     const eliminatedResult = championship
       ? await env.DB.prepare(`
           SELECT
@@ -88,43 +85,40 @@ export async function onRequestGet({ request, env }) {
         `).bind(championship.id).all()
       : { results: [] };
 
-    // Check whether this visitor has already voted in this round.
     let previousVote = null;
 
     if (round) {
       const vote = await env.DB.prepare(`
         SELECT faction_id
         FROM game_round_votes
-        WHERE round_id = ?
-          AND voter_id = ?
+        WHERE round_id = ? AND voter_id = ?
       `).bind(round.id, voterId).first();
 
       previousVote = vote?.faction_id || null;
+    }
+
+    const headers = {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    };
+
+    if (isNewVoter) {
+      headers["Set-Cookie"] =
+        `lfs_voter=${voterId}; Path=/; Max-Age=31536000; Secure; SameSite=Lax`;
     }
 
     return new Response(JSON.stringify({
       factions: result.results || [],
       eliminatedFactions: eliminatedResult.results || [],
       previousVote,
-      round,
-      championship: championship || null
-    }), {
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "no-store",
-        ...(isNewVoter
-          ? {
-              "Set-Cookie": `lfs_voter=${voterId}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`
-            }
-          : {})
-      }
-    });
+      round: round || null,
+      championship: championship || null,
+      latestChampion: latestChampion || null
+    }), { headers });
 
   } catch (error) {
-    console.error("Factions API error:", error);
-
     return new Response(JSON.stringify({
-      error: "Unable to load factions.",
+      error: "Unable to load factions",
       details: error.message
     }), {
       status: 500,
