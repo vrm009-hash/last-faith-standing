@@ -42,13 +42,14 @@ export default function Arena3D({
     .map(item => factions.find(f => f.id === item.id))
     .filter(Boolean);
 
-  const handleEliminate = (faction) => {
+  const handleEliminate = faction => {
     if (submitting || !canVote || selected) return;
 
     setSlashKey(value => value + 1);
     setSlashActive(true);
 
     clearTimeout(slashTimer.current);
+
     slashTimer.current = setTimeout(() => {
       setSlashActive(false);
     }, 2300);
@@ -83,6 +84,7 @@ export default function Arena3D({
         );
 
         previousVotes.current = currentVotes;
+
         return () => clearTimeout(timer);
       }
     }
@@ -92,6 +94,7 @@ export default function Arena3D({
 
   useEffect(() => {
     const container = mountRef.current;
+
     if (!container) return;
 
     let disposed = false;
@@ -100,6 +103,7 @@ export default function Arena3D({
     const loadedTextures = [];
 
     const scene = new THREE.Scene();
+
     scene.background = new THREE.Color("#070b19");
     scene.fog = new THREE.FogExp2("#070b19", 0.009);
 
@@ -153,7 +157,11 @@ export default function Arena3D({
       shininess: 14
     });
 
-    const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+    const earth = new THREE.Mesh(
+      earthGeometry,
+      earthMaterial
+    );
+
     world.add(earth);
 
     const nightMaterial = new THREE.MeshBasicMaterial({
@@ -188,6 +196,7 @@ export default function Arena3D({
     world.add(clouds);
 
     const textureLoader = new THREE.TextureLoader();
+
     textureLoader.setCrossOrigin("anonymous");
 
     const loadTexture = (url, onLoad) => {
@@ -204,7 +213,11 @@ export default function Arena3D({
         },
         undefined,
         error => {
-          console.warn("Globe texture failed to load:", url, error);
+          console.warn(
+            "Globe texture failed to load:",
+            url,
+            error
+          );
         }
       );
 
@@ -255,7 +268,12 @@ export default function Arena3D({
 
     const createOrbit = (radius, thickness, color, opacity) => {
       return new THREE.Mesh(
-        new THREE.TorusGeometry(radius, thickness, 12, 160),
+        new THREE.TorusGeometry(
+          radius,
+          thickness,
+          12,
+          160
+        ),
         new THREE.MeshBasicMaterial({
           color,
           transparent: true,
@@ -264,17 +282,35 @@ export default function Arena3D({
       );
     };
 
-    const orbit1 = createOrbit(3.15, 0.025, "#e6b85d", 0.65);
+    const orbit1 = createOrbit(
+      3.15,
+      0.025,
+      "#e6b85d",
+      0.65
+    );
+
     orbit1.rotation.x = 1.1;
     orbit1.rotation.y = 0.25;
     scene.add(orbit1);
 
-    const orbit2 = createOrbit(3.65, 0.018, "#438cff", 0.48);
+    const orbit2 = createOrbit(
+      3.65,
+      0.018,
+      "#438cff",
+      0.48
+    );
+
     orbit2.rotation.x = 0.8;
     orbit2.rotation.y = -0.5;
     scene.add(orbit2);
 
-    const orbit3 = createOrbit(4.15, 0.014, "#e6b85d", 0.4);
+    const orbit3 = createOrbit(
+      4.15,
+      0.014,
+      "#e6b85d",
+      0.4
+    );
+
     orbit3.rotation.x = 1.35;
     orbit3.rotation.y = 0.8;
     scene.add(orbit3);
@@ -302,9 +338,18 @@ export default function Arena3D({
 
       scene.add(
         new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 32, 0.012, 6, false),
+          new THREE.TubeGeometry(
+            curve,
+            32,
+            0.012,
+            6,
+            false
+          ),
           new THREE.MeshBasicMaterial({
-            color: i % 2 === 0 ? "#d9ad62" : "#477dff",
+            color:
+              i % 2 === 0
+                ? "#d9ad62"
+                : "#477dff",
             transparent: true,
             opacity: 0.38
           })
@@ -315,9 +360,14 @@ export default function Arena3D({
     const positions = new Float32Array(750 * 3);
 
     for (let i = 0; i < 750; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 24;
-      positions[i * 3 + 1] = (Math.random() - 0.5) * 13;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 24;
+      positions[i * 3] =
+        (Math.random() - 0.5) * 24;
+
+      positions[i * 3 + 1] =
+        (Math.random() - 0.5) * 13;
+
+      positions[i * 3 + 2] =
+        (Math.random() - 0.5) * 24;
     }
 
     const particleGeometry = new THREE.BufferGeometry();
@@ -342,6 +392,8 @@ export default function Arena3D({
     const clock = new THREE.Clock();
 
     const animate = () => {
+      if (disposed) return;
+
       animationId = requestAnimationFrame(animate);
 
       const t = clock.getElapsedTime();
@@ -358,6 +410,7 @@ export default function Arena3D({
 
       camera.position.x = Math.sin(t * 0.12) * 0.35;
       camera.position.y = 5 + Math.sin(t * 0.18) * 0.15;
+
       camera.lookAt(0, 0, 0);
 
       renderer.render(scene, camera);
@@ -369,7 +422,7 @@ export default function Arena3D({
       const newWidth = container.clientWidth;
       const newHeight = container.clientHeight;
 
-      if (!newWidth || !newHeight) return;
+      if (!newWidth || !newHeight || disposed) return;
 
       camera.aspect = newWidth / newHeight;
       camera.updateProjectionMatrix();
@@ -378,6 +431,7 @@ export default function Arena3D({
     };
 
     const observer = new ResizeObserver(resize);
+
     observer.observe(container);
 
     return () => {
@@ -460,7 +514,12 @@ export default function Arena3D({
           padding: 7px 4px;
           border: 1px solid #d9b66c;
           border-radius: 6px;
-          background: linear-gradient(135deg, #f5d995, #bd8840 65%, #785024);
+          background: linear-gradient(
+            135deg,
+            #f5d995,
+            #bd8840 65%,
+            #785024
+          );
           color: #17110a;
           font-size: 9px;
           font-weight: 900;
@@ -480,7 +539,12 @@ export default function Arena3D({
           pointer-events: none;
           overflow: hidden;
           background:
-            radial-gradient(ellipse at center, #65000d55 0%, #210006dd 65%, #050003 100%);
+            radial-gradient(
+              ellipse at center,
+              #65000d55 0%,
+              #210006dd 65%,
+              #050003 100%
+            );
           animation: lfsRedDarkness 2.3s ease-out forwards;
         }
 
@@ -504,9 +568,14 @@ export default function Arena3D({
             0 0 28px #ff001e,
             0 0 65px #ff001e,
             0 0 100px #a00018;
-          transform: translate(-50%, -50%) rotate(-35deg) translateX(-150vw) scale(.65);
+          transform:
+            translate(-50%, -50%)
+            rotate(-35deg)
+            translateX(-150vw)
+            scale(.65);
           transform-origin: center;
-          animation: lfsSwordStrike 1.05s cubic-bezier(.16,.8,.25,1) forwards;
+          animation:
+            lfsSwordStrike 1.05s cubic-bezier(.16,.8,.25,1) forwards;
           filter: drop-shadow(0 0 20px #ff001e);
           white-space: nowrap;
         }
@@ -531,7 +600,8 @@ export default function Arena3D({
             0 0 12px #ff001e,
             0 0 35px #ff001e,
             0 0 75px #ff001e;
-          animation: lfsSlashStrike .9s .18s cubic-bezier(.15,.8,.2,1) forwards;
+          animation:
+            lfsSlashStrike .9s .18s cubic-bezier(.15,.8,.2,1) forwards;
         }
 
         .lfs-vote-slash::after {
@@ -607,16 +677,28 @@ export default function Arena3D({
 
         @keyframes lfsSwordStrike {
           0% {
-            transform: translate(-50%, -50%) rotate(-35deg) translateX(-150vw) scale(.65);
+            transform:
+              translate(-50%, -50%)
+              rotate(-35deg)
+              translateX(-150vw)
+              scale(.65);
             opacity: 0;
           }
           18% { opacity: 1; }
           55% {
-            transform: translate(-50%, -50%) rotate(-35deg) translateX(0) scale(1.15);
+            transform:
+              translate(-50%, -50%)
+              rotate(-35deg)
+              translateX(0)
+              scale(1.15);
             opacity: 1;
           }
           100% {
-            transform: translate(-50%, -50%) rotate(-35deg) translateX(150vw) scale(.9);
+            transform:
+              translate(-50%, -50%)
+              rotate(-35deg)
+              translateX(150vw)
+              scale(.9);
             opacity: 0;
           }
         }
@@ -624,12 +706,21 @@ export default function Arena3D({
         @keyframes lfsSlashStrike {
           0% { transform: rotate(-24deg) scaleX(0); }
           35% { transform: rotate(-24deg) scaleX(1); }
-          100% { transform: rotate(-24deg) scaleX(1); opacity: 0; }
+          100% {
+            transform: rotate(-24deg) scaleX(1);
+            opacity: 0;
+          }
         }
 
         @keyframes lfsShockwave {
-          0% { transform: translate(-50%, -50%) scale(.2); opacity: 1; }
-          100% { transform: translate(-50%, -50%) scale(7); opacity: 0; }
+          0% {
+            transform: translate(-50%, -50%) scale(.2);
+            opacity: 1;
+          }
+          100% {
+            transform: translate(-50%, -50%) scale(7);
+            opacity: 0;
+          }
         }
 
         @keyframes lfsLabelReveal {
@@ -671,18 +762,26 @@ export default function Arena3D({
       `}</style>
 
       {slashActive && (
-        <div className="lfs-vote-cinematic" key={slashKey}>
+        <div
+          className="lfs-vote-cinematic"
+          key={slashKey}
+        >
           <div className="lfs-vote-flash" />
           <div className="lfs-vote-embers" />
           <div className="lfs-vote-ring" />
           <div className="lfs-vote-sword">⚔️</div>
           <div className="lfs-vote-slash" />
-          <div className="lfs-vote-label">ELIMINATE</div>
+          <div className="lfs-vote-label">
+            ELIMINATE
+          </div>
         </div>
       )}
 
       <div className="living-arena">
-        <div className="living-arena-world" ref={mountRef} />
+        <div
+          className="living-arena-world"
+          ref={mountRef}
+        />
 
         <div className="living-arena-heading">
           <span>GLOBAL COMPETITION</span>
@@ -705,48 +804,20 @@ export default function Arena3D({
             item => item.id === faction.id
           );
 
-          const votes = live ? Number(live.votes) || 0 : 0;
+          const votes = live
+            ? Number(live.votes) || 0
+            : 0;
 
           const isLeader =
             leader &&
             leader.id === faction.id &&
             votes > 0;
 
-          const isPulsing = pulsingFaction === faction.id;
+          const isPulsing =
+            pulsingFaction === faction.id;
+
           const hasVoted = Boolean(selected);
 
           return (
             <div
-              className={[
-                "faction-orb",
-                isLeader ? "is-leading" : "",
-                isPulsing ? "just-voted" : ""
-              ].join(" ")}
-              key={faction.id}
-              style={{
-                left: `${x}%`,
-                top: `${y}%`,
-                "--orb-delay": `${index * 0.18}s`
-              }}
-            >
-              <div className="faction-orb-symbol">
-                {faction.symbol}
-              </div>
-
-              <div className="faction-orb-name">
-                {faction.name}
-              </div>
-
-              <div className="faction-orb-votes">
-                {votes.toLocaleString()} votes
-              </div>
-
-              <button
-                type="button"
-                className="faction-orb-eliminate"
-                onClick={() => handleEliminate(faction)}
-                disabled={hasVoted || submitting || !canVote}
-              >
-                ELIMINATE
-              </button>
-    
+ 
