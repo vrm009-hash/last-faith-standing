@@ -50,38 +50,18 @@ export async function onRequest({ request, env }) {
       );
     }
 
-    const faction = await env.DB.prepare(`
-      SELECT f.id
-      FROM factions f
-      WHERE f.id = ?
-        AND NOT EXISTS (
-          SELECT 1 FROM faction_eliminations e
-          WHERE e.faction_id = f.id
-        )
-    `).bind(factionId).first();
-
-    if (!faction) {
-      return new Response(
-        JSON.stringify({ error: "This faction has been eliminated or does not exist." }),
-        {
-          status: 409,
-          headers: { "Content-Type": "application/json" }
-        }
-      );
-    }
-
-    const round = await env.DB.prepare(`
-      SELECT id, round_number
-      FROM game_rounds
+    // Find the active championship.
+    const championship = await env.DB.prepare(`
+      SELECT id, championship_number
+      FROM game_championships
       WHERE status = 'active'
-        AND ends_at > datetime('now')
-      ORDER BY round_number DESC
+      ORDER BY championship_number DESC
       LIMIT 1
     `).first();
 
-    if (!round) {
+    if (!championship) {
       return new Response(
-        JSON.stringify({ error: "No active round is available." }),
+        JSON.stringify({ error: "No active championship is available." }),
         {
           status: 409,
           headers: { "Content-Type": "application/json" }
@@ -89,29 +69,69 @@ export async function onRequest({ request, env }) {
       );
     }
 
+    // Find its currently open round.
+    const round = await env.DB.prepare(`
+      SELECT id, round_number
+      FROM game_rounds
+      WHERE championship_id = ?
+        AND status = 'active'
+        AND starts_at <= datetime('now')
+        AND ends_at > datetime('now')
+      ORDER BY round_number DESC
+      LIMIT 1
+    `).bind(championship.id).first();
+
+    if (!round) {
+      return new Response(
+        JSON.stringify({ error: "No active voting round is available." }),
+        {
+          status: 409,
+          headers: { "Content-Type": "application/json" }
+        }
+      );
+    }
+
+    // Insert only if the championship, round and faction remain eligible.
     const result = await env.DB.prepare(`
-      INSERT OR IGNORE INTO game_round_votes
-        (round_id, voter_id, faction_id)
+      INSERT OR IGNORE INTO game_round_votes (
+        round_id,
+        voter_id,
+        faction_id
+      )
       SELECT ?, ?, ?
       WHERE EXISTS (
-        SELECT 1 FROM factions f
-        WHERE f.id = ?
+        SELECT 1
+        FROM game_championships c
+        JOIN game_rounds r
+          ON r.championship_id = c.id
+        JOIN factions f
+          ON f.id = ?
+        WHERE c.id = ?
+          AND c.status = 'active'
+          AND r.id = ?
+          AND r.status = 'active'
+          AND r.starts_at <= datetime('now')
+          AND r.ends_at > datetime('now')
           AND NOT EXISTS (
-            SELECT 1 FROM faction_eliminations e
+            SELECT 1
+            FROM faction_eliminations e
             WHERE e.faction_id = f.id
+              AND e.championship_id = c.id
           )
       )
     `).bind(
       round.id,
       voterId,
       factionId,
-      factionId
+      factionId,
+      championship.id,
+      round.id
     ).run();
 
     if (result.meta.changes === 0) {
       return new Response(
         JSON.stringify({
-          error: "You have already voted this round, or this faction is no longer available."
+          error: "You have already voted this round, or voting is no longer available for this faction."
         }),
         {
           status: 409,
@@ -120,6 +140,7 @@ export async function onRequest({ request, env }) {
       );
     }
 
+    // Detect country for global participation statistics only.
     const rawCountryCode = request.cf?.country;
     const countryCode =
       typeof rawCountryCode === "string" &&
@@ -131,8 +152,10 @@ export async function onRequest({ request, env }) {
     try {
       if (countryCode) {
         await env.DB.prepare(`
-          INSERT OR IGNORE INTO voter_countries
-            (voter_id, country_code)
+          INSERT OR IGNORE INTO voter_countries (
+            voter_id,
+            country_code
+          )
           VALUES (?, ?)
         `).bind(voterId, countryCode).run();
       }
@@ -140,19 +163,22 @@ export async function onRequest({ request, env }) {
       console.error("Country tracking failed:", countryError);
     }
 
+    // Record the vote in the global activity feed.
     try {
       await env.DB.prepare(`
         INSERT INTO game_activity (
           event_type,
           faction_id,
           round_number,
-          country_code
+          country_code,
+          championship_id
         )
-        VALUES ('vote', ?, ?, ?)
+        VALUES ('vote', ?, ?, ?, ?)
       `).bind(
         factionId,
         round.round_number,
-        countryCode
+        countryCode,
+        championship.id
       ).run();
     } catch (activityError) {
       console.error("Activity logging failed:", activityError);
@@ -162,6 +188,7 @@ export async function onRequest({ request, env }) {
       JSON.stringify({
         success: true,
         roundNumber: round.round_number,
+        championshipNumber: championship.championship_number,
         factionId,
         countryCode,
         countryDetected: Boolean(countryCode)
@@ -176,6 +203,8 @@ export async function onRequest({ request, env }) {
     );
 
   } catch (error) {
+    console.error("Voting API error:", error);
+
     return new Response(
       JSON.stringify({
         error: "Voting failed.",
