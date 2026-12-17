@@ -572,15 +572,18 @@ export default function Arena3D({
 
         .lfs-vote-label {
           position: absolute;
-          left: 50%;
+          left: 0;
           top: 50%;
           width: 100%;
+          padding: 0 12px;
+          box-sizing: border-box;
           text-align: center;
+          white-space: nowrap;
           transform: translateY(-50%);
           color: white;
-          font-size: clamp(26px, 7vw, 64px);
+          font-size: clamp(20px, 6vw, 64px);
           font-weight: 1000;
-          letter-spacing: .22em;
+          letter-spacing: clamp(2px, 1.2vw, 10px);
           text-shadow: 0 0 10px #ff001e, 0 0 30px #ff001e, 0 0 60px #8b0015;
           animation: lfsLabelReveal 1.5s .65s ease-out forwards;
           opacity: 0;
@@ -639,7 +642,7 @@ export default function Arena3D({
 
         @keyframes lfsLabelReveal {
           0% { opacity: 0; letter-spacing: .8em; }
-          25%, 75% { opacity: 1; letter-spacing: .22em; }
+          25%, 75% { opacity: 1; }
           100% { opacity: 0; }
         }
 
@@ -718,48 +721,8 @@ export default function Arena3D({
           const votes = live ? Number(live.votes) || 0 : 0;
 
           const isLeader =
-            leader && leader.id === faction.id && votes > 0;
-
-          const isPulsing = pulsingFaction === faction.id;
-
-                    return (
-            <div
-              className={[
-                "faction-orb",
-                isLeader ? "is-leading" : "",
-                isPulsing ? "just-voted" : ""
-              ].join(" ")}
-              key={faction.id}
-              style={{
-                left: `${x}%`,
-                top: `${y}%`
-              }}
-            >
-              <div className="faction-orb-symbol">
-                {faction.symbol}
-              </div>
-
-              <div className="faction-orb-name">
-                {faction.name}
-              </div>
-
-              <div className="faction-orb-votes">
-                {votes} {votes === 1 ? "VOTE" : "VOTES"}
-              </div>
-
-              <button
-                type="button"
-                className="faction-orb-eliminate"
-                disabled={submitting || !canVote || Boolean(selected)}
-                onClick={() => handleEliminate(faction)}
-              >
-                {submitting && selected === faction.id
-                  ? "SUBMITTING..."
-                  : "ELIMINATE"}
-              </button>
-            </div>
-          );
-        })}
+            leader && leader.id === faction.id 
+                                    })}
       </div>
     </>
   );
