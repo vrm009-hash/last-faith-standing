@@ -62,7 +62,7 @@ export default function ActivityFeed() {
       const flag = getCountryFlag(event.country_code);
 
       return {
-        icon: flag,
+        icon: flag || "✦",
         title: country
           ? `Someone from ${country}`
           : "Someone",
@@ -86,6 +86,15 @@ export default function ActivityFeed() {
         title: "A new round has begun",
         detail: `Round ${event.round_number}`,
         color: "#80c7a5"
+      };
+    }
+
+    if (event.event_type === "champion") {
+      return {
+        icon: "👑",
+        title: "CHAMPIONSHIP WINNER",
+        detail: `${event.faction_name || "A religion"} has won Championship ${event.championship_number || ""}!`,
+        color: "#f0c66e"
       };
     }
 
@@ -121,7 +130,6 @@ export default function ActivityFeed() {
     });
   }
 
-  // Display only the five latest activity entries.
   const latestActivities = [...activities]
     .sort((a, b) => {
       const timeA = new Date(
@@ -175,27 +183,50 @@ export default function ActivityFeed() {
         <div style={styles.list}>
           {latestActivities.map(event => {
             const item = getEvent(event);
+            const isChampion = event.event_type === "champion";
 
             return (
-              <div key={event.id} style={styles.event}>
-                {item.icon && (
-                  <div style={styles.flag}>
-                    {item.icon}
-                  </div>
-                )}
+              <div
+                key={event.id}
+                style={{
+                  ...styles.event,
+                  ...(isChampion ? styles.championEvent : {})
+                }}
+              >
+                <div
+                  style={{
+                    ...styles.flag,
+                    ...(isChampion ? styles.championIcon : {})
+                  }}
+                >
+                  {item.icon}
+                </div>
 
                 <div style={styles.eventContent}>
-                  <strong style={styles.eventTitle}>
+                  <strong
+                    style={{
+                      ...styles.eventTitle,
+                      color: item.color
+                    }}
+                  >
                     {item.title}
                   </strong>
 
-                  <span style={styles.eventDetail}>
+                  <span
+                    style={{
+                      ...styles.eventDetail,
+                      ...(isChampion ? styles.championDetail : {})
+                    }}
+                  >
                     {item.detail}
                   </span>
 
                   <span style={styles.time}>
                     {formatTime(event.created_at)}
-                    {" · "}Round {event.round_number}
+                    {" · "}
+                    Championship {event.championship_number || "Legacy"}
+                    {" · "}
+                    Round {event.round_number}
                   </span>
                 </div>
               </div>
@@ -291,6 +322,12 @@ const styles = {
     padding: "15px 0",
     borderBottom: "1px solid rgba(255,255,255,0.07)"
   },
+  championEvent: {
+    background: "rgba(240,198,110,0.055)",
+    borderRadius: "12px",
+    padding: "15px 10px",
+    margin: "5px 0"
+  },
   flag: {
     width: "42px",
     minWidth: "42px",
@@ -301,6 +338,9 @@ const styles = {
     borderRadius: "12px",
     background: "rgba(255,255,255,0.045)",
     fontSize: "25px"
+  },
+  championIcon: {
+    background: "rgba(240,198,110,0.14)"
   },
   eventContent: {
     display: "flex",
@@ -315,6 +355,10 @@ const styles = {
   eventDetail: {
     fontSize: "13px",
     color: "#c5a064"
+  },
+  championDetail: {
+    color: "#f0c66e",
+    fontWeight: 700
   },
   time: {
     fontSize: "10px",
