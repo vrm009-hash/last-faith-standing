@@ -51,7 +51,7 @@ export default function Arena3D({
     clearTimeout(slashTimer.current);
     slashTimer.current = setTimeout(() => {
       setSlashActive(false);
-    }, 1900);
+    }, 2300);
 
     onVote?.(faction.id, faction.name);
   };
@@ -480,9 +480,8 @@ export default function Arena3D({
           pointer-events: none;
           overflow: hidden;
           background:
-            radial-gradient(ellipse at center, transparent 15%, #210006aa 100%),
-            #10000555;
-          animation: lfsRedDarkness 1.9s ease-out forwards;
+            radial-gradient(ellipse at center, #65000d55 0%, #210006dd 65%, #050003 100%);
+          animation: lfsRedDarkness 2.3s ease-out forwards;
         }
 
         .lfs-vote-flash {
@@ -490,43 +489,62 @@ export default function Arena3D({
           inset: 0;
           background: #b00020;
           opacity: 0;
-          animation: lfsRedFlash .55s ease-out forwards;
+          animation: lfsRedFlash .65s ease-out forwards;
+        }
+
+        .lfs-vote-sword {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          font-size: clamp(115px, 25vw, 270px);
+          line-height: 1;
+          color: #fff;
+          text-shadow:
+            0 0 12px #fff,
+            0 0 28px #ff001e,
+            0 0 65px #ff001e,
+            0 0 100px #a00018;
+          transform: translate(-50%, -50%) rotate(-35deg) translateX(-150vw) scale(.65);
+          transform-origin: center;
+          animation: lfsSwordStrike 1.05s cubic-bezier(.16,.8,.25,1) forwards;
+          filter: drop-shadow(0 0 20px #ff001e);
+          white-space: nowrap;
         }
 
         .lfs-vote-slash {
           position: absolute;
-          width: 160%;
-          height: 9px;
-          left: -30%;
+          width: 170%;
+          height: 12px;
+          left: -35%;
           top: 50%;
           transform: rotate(-24deg) scaleX(0);
           transform-origin: center;
           background: linear-gradient(
             90deg,
             transparent,
-            #ff172f 20%,
-            #fff0f0 50%,
-            #ff172f 80%,
+            #ff172f 18%,
+            #fff 50%,
+            #ff172f 82%,
             transparent
           );
           box-shadow:
             0 0 12px #ff001e,
             0 0 35px #ff001e,
             0 0 75px #ff001e;
-          animation: lfsSlashStrike .8s cubic-bezier(.15,.8,.2,1) forwards;
+          animation: lfsSlashStrike .9s .18s cubic-bezier(.15,.8,.2,1) forwards;
         }
 
         .lfs-vote-slash::after {
           content: "";
           position: absolute;
-          inset: -22px 0;
+          inset: -25px 0;
           background: linear-gradient(
             90deg,
             transparent,
-            #ff001e66,
+            #ff001e88,
             transparent
           );
-          filter: blur(15px);
+          filter: blur(16px);
         }
 
         .lfs-vote-ring {
@@ -539,24 +557,26 @@ export default function Arena3D({
           border-radius: 50%;
           box-shadow: 0 0 35px #ff001e;
           transform: translate(-50%, -50%) scale(.2);
-          animation: lfsShockwave 1.1s ease-out forwards;
+          animation: lfsShockwave 1.25s .15s ease-out forwards;
         }
 
         .lfs-vote-label {
           position: absolute;
           left: 50%;
           top: 50%;
-          transform: translate(-50%, -50%);
+          width: 100%;
+          text-align: center;
+          transform: translateY(-50%);
           color: #fff;
-          font-size: clamp(22px, 5vw, 46px);
+          font-size: clamp(26px, 7vw, 64px);
           font-weight: 1000;
-          letter-spacing: .28em;
+          letter-spacing: .22em;
           text-shadow:
             0 0 10px #ff001e,
             0 0 30px #ff001e,
             0 0 60px #8b0015;
-          white-space: nowrap;
-          animation: lfsLabelReveal 1.5s ease-out forwards;
+          animation: lfsLabelReveal 1.5s .65s ease-out forwards;
+          opacity: 0;
         }
 
         .lfs-vote-embers {
@@ -569,20 +589,36 @@ export default function Arena3D({
           background-size: 83px 97px, 127px 139px, 181px 167px;
           background-position: 0 0, 40px 50px, 90px 20px;
           opacity: 0;
-          animation: lfsEmbers 1.7s ease-out forwards;
+          animation: lfsEmbers 2s ease-out forwards;
         }
 
         @keyframes lfsRedDarkness {
           0% { opacity: 0; }
-          12% { opacity: 1; }
-          70% { opacity: 1; }
+          10% { opacity: 1; }
+          75% { opacity: 1; }
           100% { opacity: 0; }
         }
 
         @keyframes lfsRedFlash {
           0% { opacity: 0; }
-          12% { opacity: .48; }
+          12% { opacity: .55; }
           100% { opacity: 0; }
+        }
+
+        @keyframes lfsSwordStrike {
+          0% {
+            transform: translate(-50%, -50%) rotate(-35deg) translateX(-150vw) scale(.65);
+            opacity: 0;
+          }
+          18% { opacity: 1; }
+          55% {
+            transform: translate(-50%, -50%) rotate(-35deg) translateX(0) scale(1.15);
+            opacity: 1;
+          }
+          100% {
+            transform: translate(-50%, -50%) rotate(-35deg) translateX(150vw) scale(.9);
+            opacity: 0;
+          }
         }
 
         @keyframes lfsSlashStrike {
@@ -598,14 +634,14 @@ export default function Arena3D({
 
         @keyframes lfsLabelReveal {
           0% { opacity: 0; letter-spacing: .8em; }
-          25% { opacity: 1; letter-spacing: .28em; }
+          25% { opacity: 1; letter-spacing: .22em; }
           75% { opacity: 1; }
           100% { opacity: 0; }
         }
 
         @keyframes lfsEmbers {
           0% { opacity: 0; transform: scale(.8); }
-          25% { opacity: .9; }
+          25% { opacity: .95; }
           100% { opacity: 0; transform: scale(1.2); }
         }
 
@@ -639,8 +675,9 @@ export default function Arena3D({
           <div className="lfs-vote-flash" />
           <div className="lfs-vote-embers" />
           <div className="lfs-vote-ring" />
+          <div className="lfs-vote-sword">⚔️</div>
           <div className="lfs-vote-slash" />
-          <div className="lfs-vote-label">VOTE CAST</div>
+          <div className="lfs-vote-label">ELIMINATE</div>
         </div>
       )}
 
@@ -712,10 +749,4 @@ export default function Arena3D({
               >
                 ELIMINATE
               </button>
-            </div>
-          );
-        })}
-      </div>
-    </>
-  );
-}
+    
