@@ -21,6 +21,7 @@ const factions = [
 export default function App() {
   const [votes, setVotes] = useState([]);
   const [eliminated, setEliminated] = useState([]);
+  const [champion, setChampion] = useState(null);
   const [selected, setSelected] = useState("");
   const [round, setRound] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -52,6 +53,7 @@ export default function App() {
 
       setVotes(merged);
       setEliminated(Array.isArray(data.eliminatedFactions) ? data.eliminatedFactions : []);
+      setChampion(data.latestChampion || null);
       setRound(data.round || null);
 
       const previous = factions.find(f => f.id === data.previousVote);
@@ -138,7 +140,11 @@ export default function App() {
 
   return (
     <main>
-      <EliminationAnnouncement eliminatedFactions={eliminated} round={round} />
+      <EliminationAnnouncement
+        eliminatedFactions={eliminated}
+        round={round}
+        champion={champion}
+      />
 
       <nav className="nav">
         <a className="brand" href="#">
