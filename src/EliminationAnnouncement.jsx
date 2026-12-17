@@ -3,41 +3,76 @@ import React, { useEffect, useRef, useState } from "react";
 
 export default function EliminationAnnouncement({
   eliminatedFactions = [],
+  champion = null,
   round
 }) {
   const [announcement, setAnnouncement] = useState(null);
   const [visible, setVisible] = useState(false);
-  const previousId = useRef(null);
-  const initialized = useRef(false);
+  const previousEliminationId = useRef(null);
+  const previousChampionId = useRef(null);
+  const initializedEliminations = useRef(false);
+  const initializedChampion = useRef(false);
 
   useEffect(() => {
     if (!eliminatedFactions.length) return;
 
     const latest = eliminatedFactions[eliminatedFactions.length - 1];
 
-    if (!initialized.current) {
-      previousId.current = latest.id;
-      initialized.current = true;
+    if (!initializedEliminations.current) {
+      previousEliminationId.current = latest.id;
+      initializedEliminations.current = true;
       return;
     }
 
-    if (latest.id === previousId.current) return;
+    if (latest.id === previousEliminationId.current) return;
 
-    previousId.current = latest.id;
-    setAnnouncement(latest);
+    previousEliminationId.current = latest.id;
+
+    setAnnouncement({
+      ...latest,
+      type: "elimination"
+    });
     setVisible(true);
+  }, [eliminatedFactions]);
+
+  useEffect(() => {
+    if (!champion) return;
+
+    const championId = champion.id;
+
+    if (!initializedChampion.current) {
+      previousChampionId.current = championId;
+      initializedChampion.current = true;
+      return;
+    }
+
+    if (championId === previousChampionId.current) return;
+
+    previousChampionId.current = championId;
+
+    setAnnouncement({
+      ...champion,
+      type: "champion"
+    });
+    setVisible(true);
+  }, [champion]);
+
+  useEffect(() => {
+    if (!visible) return;
 
     const timer = setTimeout(() => {
       setVisible(false);
-    }, 10000);
+    }, 12000);
 
     return () => clearTimeout(timer);
-  }, [eliminatedFactions]);
+  }, [visible, announcement]);
 
   if (!visible || !announcement) return null;
 
+  const isChampion = announcement.type === "champion";
+
   return (
-    <div className="elimination-screen">
+    <div className={`elimination-screen ${isChampion ? "champion-screen" : ""}`}>
       <style>{`
         .elimination-screen {
           position: fixed;
@@ -252,6 +287,97 @@ export default function EliminationAnnouncement({
           animation: emberDrift 8s linear infinite;
         }
 
+        /* Championship victory theme */
+        .champion-screen {
+          background:
+            radial-gradient(ellipse at center, #594016 0%, #211605 48%, #030204 100%);
+        }
+
+        .champion-screen::before {
+          background: repeating-conic-gradient(
+            from 0deg at 50% 50%,
+            transparent 0deg 8deg,
+            #ffd36b22 9deg,
+            transparent 11deg 25deg
+          );
+        }
+
+        .champion-screen .elimination-slash {
+          display: none;
+        }
+
+        .champion-screen .elimination-eyebrow {
+          color: #f6d68b;
+          text-shadow: 0 0 18px #e5a82b;
+        }
+
+        .champion-screen .elimination-emblem {
+          border-color: #f0c66e;
+          color: #ffe8a8;
+          background:
+            radial-gradient(circle, #76521b 0%, #211605 72%);
+          box-shadow:
+            0 0 20px #e7ad3c,
+            0 0 65px #e7ad3c88,
+            inset 0 0 35px #e7ad3c77;
+        }
+
+        .champion-screen .elimination-emblem::before,
+        .champion-screen .elimination-emblem::after {
+          border-color: #f0c66e88;
+        }
+
+        .champion-screen .elimination-title {
+          color: #f5cd76;
+          text-shadow:
+            0 2px 0 #92621b,
+            0 5px 0 #50330b,
+            0 0 12px #e5a82b,
+            0 0 35px #e5a82b,
+            0 0 75px #b77b18;
+        }
+
+        .champion-screen .elimination-name {
+          text-shadow: 0 0 25px #e5a82b99;
+        }
+
+        .champion-screen .elimination-copy {
+          color: #e6d3a8;
+        }
+
+        .champion-screen .elimination-divider {
+          background: linear-gradient(
+            90deg,
+            transparent,
+            #e5a82b,
+            #fff1c2,
+            #e5a82b,
+            transparent
+          );
+          box-shadow: 0 0 15px #e5a82b;
+        }
+
+        .champion-screen .elimination-round {
+          color: #f0c66e;
+        }
+
+        .champion-screen .elimination-dismiss {
+          border-color: #e5b64f;
+          background: linear-gradient(135deg, #a87520, #49300b);
+          box-shadow: 0 0 25px #e5a82b55;
+        }
+
+        .champion-screen .elimination-dismiss:hover {
+          box-shadow: 0 0 40px #e5a82baa;
+        }
+
+        .champion-screen .elimination-embers {
+          background-image:
+            radial-gradient(circle, #ffdf85 1px, transparent 2px),
+            radial-gradient(circle, #fff0b8 1px, transparent 2px),
+            radial-gradient(circle, #e5a82b 2px, transparent 3px);
+        }
+
         @keyframes redDarkness {
           from { opacity: 0; }
           to { opacity: 1; }
@@ -305,17 +431,20 @@ export default function EliminationAnnouncement({
       `}</style>
 
       <div className="elimination-embers" />
-      <div className="elimination-slash" />
+
+      {!isChampion && <div className="elimination-slash" />}
 
       <div className="elimination-content">
         <div className="elimination-eyebrow">
           LAST FAITH STANDING
         </div>
 
-        <div className="elimination-emblem">✦</div>
+        <div className="elimination-emblem">
+          {isChampion ? "♛" : "✦"}
+        </div>
 
         <h1 className="elimination-title">
-          ELIMINATED
+          {isChampion ? "CHAMPION" : "ELIMINATED"}
         </h1>
 
         <div className="elimination-name">
@@ -323,15 +452,27 @@ export default function EliminationAnnouncement({
         </div>
 
         <div className="elimination-copy">
-          This faction has been eliminated from the game.
-          <br />
-          Its place in the game's history remains.
+          {isChampion ? (
+            <>
+              The final surviving religion has claimed victory.
+              <br />
+              A new championship begins now.
+            </>
+          ) : (
+            <>
+              This faction has been eliminated from the game.
+              <br />
+              Its place in the game's history remains.
+            </>
+          )}
         </div>
 
         <div className="elimination-divider" />
 
         <div className="elimination-round">
-          ROUND {announcement.round_number} COMPLETE
+          {isChampion
+            ? `CHAMPIONSHIP ${announcement.championship_number || ""} WINNER`
+            : `ROUND ${announcement.round_number} COMPLETE`}
         </div>
 
         <button
