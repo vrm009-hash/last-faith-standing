@@ -32,11 +32,33 @@ export default function Arena3D({
 }) {
   const mountRef = useRef(null);
   const previousVotes = useRef(null);
+  const slashTimer = useRef(null);
+
   const [pulsingFaction, setPulsingFaction] = useState(null);
+  const [slashActive, setSlashActive] = useState(false);
+  const [slashKey, setSlashKey] = useState(0);
 
   const activeFactions = liveFactions
     .map(item => factions.find(f => f.id === item.id))
     .filter(Boolean);
+
+  const handleEliminate = (faction) => {
+    if (submitting || !canVote || selected) return;
+
+    setSlashKey(value => value + 1);
+    setSlashActive(true);
+
+    clearTimeout(slashTimer.current);
+    slashTimer.current = setTimeout(() => {
+      setSlashActive(false);
+    }, 1900);
+
+    onVote?.(faction.id, faction.name);
+  };
+
+  useEffect(() => {
+    return () => clearTimeout(slashTimer.current);
+  }, []);
 
   useEffect(() => {
     const currentVotes = Object.fromEntries(
@@ -451,6 +473,142 @@ export default function Arena3D({
           cursor: not-allowed;
         }
 
+        .lfs-vote-cinematic {
+          position: fixed;
+          inset: 0;
+          z-index: 99999;
+          pointer-events: none;
+          overflow: hidden;
+          background:
+            radial-gradient(ellipse at center, transparent 15%, #210006aa 100%),
+            #10000555;
+          animation: lfsRedDarkness 1.9s ease-out forwards;
+        }
+
+        .lfs-vote-flash {
+          position: absolute;
+          inset: 0;
+          background: #b00020;
+          opacity: 0;
+          animation: lfsRedFlash .55s ease-out forwards;
+        }
+
+        .lfs-vote-slash {
+          position: absolute;
+          width: 160%;
+          height: 9px;
+          left: -30%;
+          top: 50%;
+          transform: rotate(-24deg) scaleX(0);
+          transform-origin: center;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            #ff172f 20%,
+            #fff0f0 50%,
+            #ff172f 80%,
+            transparent
+          );
+          box-shadow:
+            0 0 12px #ff001e,
+            0 0 35px #ff001e,
+            0 0 75px #ff001e;
+          animation: lfsSlashStrike .8s cubic-bezier(.15,.8,.2,1) forwards;
+        }
+
+        .lfs-vote-slash::after {
+          content: "";
+          position: absolute;
+          inset: -22px 0;
+          background: linear-gradient(
+            90deg,
+            transparent,
+            #ff001e66,
+            transparent
+          );
+          filter: blur(15px);
+        }
+
+        .lfs-vote-ring {
+          position: absolute;
+          width: 20vmin;
+          height: 20vmin;
+          left: 50%;
+          top: 50%;
+          border: 3px solid #ff1b36;
+          border-radius: 50%;
+          box-shadow: 0 0 35px #ff001e;
+          transform: translate(-50%, -50%) scale(.2);
+          animation: lfsShockwave 1.1s ease-out forwards;
+        }
+
+        .lfs-vote-label {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%);
+          color: #fff;
+          font-size: clamp(22px, 5vw, 46px);
+          font-weight: 1000;
+          letter-spacing: .28em;
+          text-shadow:
+            0 0 10px #ff001e,
+            0 0 30px #ff001e,
+            0 0 60px #8b0015;
+          white-space: nowrap;
+          animation: lfsLabelReveal 1.5s ease-out forwards;
+        }
+
+        .lfs-vote-embers {
+          position: absolute;
+          inset: 0;
+          background-image:
+            radial-gradient(circle, #ff3348 1px, transparent 3px),
+            radial-gradient(circle, #ff8a8a 1px, transparent 3px),
+            radial-gradient(circle, #a00018 2px, transparent 4px);
+          background-size: 83px 97px, 127px 139px, 181px 167px;
+          background-position: 0 0, 40px 50px, 90px 20px;
+          opacity: 0;
+          animation: lfsEmbers 1.7s ease-out forwards;
+        }
+
+        @keyframes lfsRedDarkness {
+          0% { opacity: 0; }
+          12% { opacity: 1; }
+          70% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+
+        @keyframes lfsRedFlash {
+          0% { opacity: 0; }
+          12% { opacity: .48; }
+          100% { opacity: 0; }
+        }
+
+        @keyframes lfsSlashStrike {
+          0% { transform: rotate(-24deg) scaleX(0); }
+          35% { transform: rotate(-24deg) scaleX(1); }
+          100% { transform: rotate(-24deg) scaleX(1); opacity: 0; }
+        }
+
+        @keyframes lfsShockwave {
+          0% { transform: translate(-50%, -50%) scale(.2); opacity: 1; }
+          100% { transform: translate(-50%, -50%) scale(7); opacity: 0; }
+        }
+
+        @keyframes lfsLabelReveal {
+          0% { opacity: 0; letter-spacing: .8em; }
+          25% { opacity: 1; letter-spacing: .28em; }
+          75% { opacity: 1; }
+          100% { opacity: 0; }
+        }
+
+        @keyframes lfsEmbers {
+          0% { opacity: 0; transform: scale(.8); }
+          25% { opacity: .9; }
+          100% { opacity: 0; transform: scale(1.2); }
+        }
+
         @keyframes votePulse {
           0%, 100% {
             transform: scale(1);
@@ -475,6 +633,16 @@ export default function Arena3D({
           }
         }
       `}</style>
+
+      {slashActive && (
+        <div className="lfs-vote-cinematic" key={slashKey}>
+          <div className="lfs-vote-flash" />
+          <div className="lfs-vote-embers" />
+          <div className="lfs-vote-ring" />
+          <div className="lfs-vote-slash" />
+          <div className="lfs-vote-label">VOTE CAST</div>
+        </div>
+      )}
 
       <div className="living-arena">
         <div className="living-arena-world" ref={mountRef} />
@@ -539,7 +707,7 @@ export default function Arena3D({
               <button
                 type="button"
                 className="faction-orb-eliminate"
-                onClick={() => onVote?.(faction.id, faction.name)}
+                onClick={() => handleEliminate(faction)}
                 disabled={hasVoted || submitting || !canVote}
               >
                 ELIMINATE
