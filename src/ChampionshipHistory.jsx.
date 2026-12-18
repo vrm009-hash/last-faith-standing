@@ -6,6 +6,7 @@ export default function ChampionshipHistory() {
   const [championships, setChampionships] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [selected, setSelected] = useState(null);
 
   async function loadHistory() {
     try {
@@ -92,7 +93,13 @@ export default function ChampionshipHistory() {
       {!loading && !error && championships.length > 0 && (
         <div className="champ-history-list">
           {championships.map((item, index) => (
-            <article className="champ-history-card" key={item.id}>
+            <button
+              type="button"
+              className="champ-history-card"
+              key={item.id}
+              onClick={() => setSelected(item)}
+              aria-label={`View Championship ${item.championship_number}, winner ${item.champion_name}`}
+            >
               <div className="champ-history-trophy">♛</div>
 
               <div className="champ-history-details">
@@ -112,8 +119,84 @@ export default function ChampionshipHistory() {
                   LATEST WINNER
                 </span>
               )}
-            </article>
+
+              <span className="champ-history-open">VIEW ↗</span>
+            </button>
           ))}
+        </div>
+      )}
+
+      {selected && (
+        <div
+          className="champ-profile-overlay"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="champ-profile-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selected.champion_name} champion profile`}
+            onClick={event => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="champ-profile-close"
+              onClick={() => setSelected(null)}
+              aria-label="Close champion profile"
+            >
+              ×
+            </button>
+
+            <span className="champ-history-eyebrow">
+              OFFICIAL CHAMPION RECORD
+            </span>
+
+            <div className="champ-profile-crown">♛</div>
+
+            <h2>{selected.champion_name}</h2>
+
+            <span className="champ-profile-title">
+              CHAMPIONSHIP WINNER
+            </span>
+
+            <div className="champ-profile-details">
+              <div>
+                <span>CHAMPIONSHIP</span>
+                <strong>
+                  {String(selected.championship_number).padStart(2, "0")}
+                </strong>
+              </div>
+
+              <div>
+                <span>DATE CROWNED</span>
+                <strong>{formatDate(selected.completed_at)}</strong>
+              </div>
+
+              <div>
+                <span>CHAMPIONSHIP STARTED</span>
+                <strong>{formatDate(selected.started_at)}</strong>
+              </div>
+
+              <div>
+                <span>FINAL STATUS</span>
+                <strong>CHAMPION</strong>
+              </div>
+            </div>
+
+            <p className="champ-profile-note">
+              This is an official record of the game's championship result.
+              It represents a game achievement, not a judgment or ranking
+              of any religion or its followers.
+            </p>
+
+            <button
+              type="button"
+              className="champ-profile-done"
+              onClick={() => setSelected(null)}
+            >
+              CLOSE PROFILE
+            </button>
+          </div>
         </div>
       )}
 
