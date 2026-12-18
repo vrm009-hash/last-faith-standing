@@ -36,8 +36,8 @@ export default function ChampionshipDashboard({
       <div className="champ-dashboard-heading">
         <div>
           <span className="champ-eyebrow">THE GLOBAL BATTLE</span>
-          <h2>Championship Command Center</h2>
-          <p>One world. Nine religions. One survivor.</p>
+          <h2>CC Centre</h2>
+          <p>One survives. The world decides.</p>
         </div>
         <span className="champ-live"><i /> LIVE ARENA</span>
       </div>
