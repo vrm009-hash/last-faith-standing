@@ -6,6 +6,7 @@ import EliminationAnnouncement from "./EliminationAnnouncement.jsx";
 import ActivityFeed from "./ActivityFeed.jsx";
 import GlobalParticipation from "./GlobalParticipation.jsx";
 import ChampionshipDashboard from "./ChampionshipDashboard.jsx";
+import ChampionshipHistory from "./ChampionshipHistory.jsx";
 
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
@@ -238,6 +239,8 @@ export default function App() {
         champion={champion}
         eliminated={eliminated}
       />
+
+      <ChampionshipHistory />
 
       <section id="activity" className="section">
         <div className="section-top">
