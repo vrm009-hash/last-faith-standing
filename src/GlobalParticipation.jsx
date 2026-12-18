@@ -17,7 +17,7 @@ function getFlag(code) {
 export default function GlobalParticipation() {
   const [data, setData] = useState({
     countries: [],
-    totalVoters: 0,
+    totalVotes: 0,
     totalCountries: 0
   });
 
@@ -36,11 +36,19 @@ export default function GlobalParticipation() {
 
       const result = await response.json();
 
-      if (!result.success || !Array.isArray(result.countries)) {
-        throw new Error("Invalid country data.");
+      if (
+        !result.success ||
+        !Array.isArray(result.countries)
+      ) {
+        throw new Error("Invalid participation data.");
       }
 
-      setData(result);
+      setData({
+        countries: result.countries,
+        totalVotes: Number(result.totalVotes) || 0,
+        totalCountries: Number(result.totalCountries) || 0
+      });
+
       setError("");
     } catch (err) {
       setError(err.message);
@@ -56,6 +64,11 @@ export default function GlobalParticipation() {
 
     return () => clearInterval(interval);
   }, []);
+
+  const countryVoters = data.countries.reduce(
+    (sum, country) => sum + (Number(country.voterCount) || 0),
+    0
+  );
 
   return (
     <section className="section global-participation">
@@ -74,14 +87,14 @@ export default function GlobalParticipation() {
 
       <div className="global-summary">
         <div>
-          <small>UNIQUE VOTERS</small>
+          <small>TOTAL GLOBAL VOTES</small>
           <strong>
-            {data.totalVoters.toLocaleString()}
+            {data.totalVotes.toLocaleString()}
           </strong>
         </div>
 
         <div>
-          <small>COUNTRIES</small>
+          <small>COUNTRIES REPRESENTED</small>
           <strong>
             {data.totalCountries.toLocaleString()}
           </strong>
@@ -114,8 +127,8 @@ export default function GlobalParticipation() {
           const count = Number(country.voterCount) || 0;
           const name = countryNames.of(code) || code;
 
-          const percentage = data.totalVoters
-            ? (count / data.totalVoters) * 100
+          const percentage = countryVoters
+            ? (count / countryVoters) * 100
             : 0;
 
           return (
@@ -147,8 +160,9 @@ export default function GlobalParticipation() {
       </div>
 
       <p className="global-note">
-        Participation is counted by country using approximate
-        network location. No exact visitor locations are displayed.
+        Total global votes include every accepted vote across all
+        rounds. Country participation counts unique voters by
+        approximate network location.
       </p>
     </section>
   );
