@@ -11,27 +11,29 @@ export async function onRequest({ request, env }) {
   }
 
   try {
-    const result = await env.DB.prepare(`
-      SELECT
-        country_code AS countryCode,
-        COUNT(*) AS voterCount
-      FROM voter_countries
-      WHERE country_code NOT IN ('XX', 'T1')
-      GROUP BY country_code
-      ORDER BY voterCount DESC, country_code ASC
-    `).all();
+    const [voteResult, countryResult] = await Promise.all([
+      env.DB.prepare(`
+        SELECT COUNT(*) AS totalVotes
+        FROM game_round_votes
+      `).first(),
 
-    const countries = result.results || [];
+      env.DB.prepare(`
+        SELECT
+          country_code AS countryCode,
+          COUNT(*) AS voterCount
+        FROM voter_countries
+        WHERE country_code NOT IN ('XX', 'T1')
+        GROUP BY country_code
+        ORDER BY voterCount DESC, country_code ASC
+      `).all()
+    ]);
 
-    const totalVoters = countries.reduce(
-      (sum, country) => sum + Number(country.voterCount),
-      0
-    );
+    const countries = countryResult.results || [];
 
     return new Response(
       JSON.stringify({
         success: true,
-        totalVoters,
+        totalVotes: Number(voteResult?.totalVotes || 0),
         totalCountries: countries.length,
         countries
       }),
@@ -47,7 +49,7 @@ export async function onRequest({ request, env }) {
   } catch (error) {
     return new Response(
       JSON.stringify({
-        error: "Could not load country participation.",
+        error: "Could not load global participation.",
         details: error.message || String(error)
       }),
       {
