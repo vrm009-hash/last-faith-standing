@@ -1,0 +1,125 @@
+
+import React, { useEffect, useState } from "react";
+import "./ChampionshipHistory.css";
+
+export default function ChampionshipHistory() {
+  const [championships, setChampionships] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function loadHistory() {
+    try {
+      const response = await fetch("/api/championships", {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.success || !Array.isArray(data.championships)) {
+        throw new Error("Invalid championship history");
+      }
+
+      setChampionships(data.championships);
+      setError("");
+    } catch (err) {
+      setError("Championship history is temporarily unavailable.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadHistory();
+
+    const refresh = setInterval(loadHistory, 60000);
+    return () => clearInterval(refresh);
+  }, []);
+
+  function formatDate(value) {
+    if (!value) return "Date unavailable";
+
+    const date = new Date(value.replace(" ", "T") + "Z");
+
+    if (Number.isNaN(date.getTime())) {
+      return "Date unavailable";
+    }
+
+    return date.toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+
+  return (
+    <section className="champ-history" id="championship-history">
+      <div className="champ-history-heading">
+        <div>
+          <span className="champ-history-eyebrow">
+            THE HALL OF CHAMPIONS
+          </span>
+          <h2>Championship History</h2>
+          <p>Every completed championship. Every crowned winner.</p>
+        </div>
+
+        <span className="champ-history-count">
+          {championships.length} CHAMPIONS
+        </span>
+      </div>
+
+      {loading && (
+        <div className="champ-history-message">
+          Loading championship records...
+        </div>
+      )}
+
+      {error && (
+        <div className="champ-history-message" role="status">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && championships.length === 0 && (
+        <div className="champ-history-message">
+          The first champion is yet to be crowned.
+        </div>
+      )}
+
+      {!loading && !error && championships.length > 0 && (
+        <div className="champ-history-list">
+          {championships.map((item, index) => (
+            <article className="champ-history-card" key={item.id}>
+              <div className="champ-history-trophy">♛</div>
+
+              <div className="champ-history-details">
+                <span className="champ-history-number">
+                  CHAMPIONSHIP {String(item.championship_number).padStart(2, "0")}
+                </span>
+
+                <h3>{item.champion_name}</h3>
+
+                <span className="champ-history-date">
+                  CROWNED {formatDate(item.completed_at)}
+                </span>
+              </div>
+
+              {index === 0 && (
+                <span className="champ-history-latest">
+                  LATEST WINNER
+                </span>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      <div className="champ-history-foot">
+        OFFICIAL CHAMPIONSHIP RECORDS · AUTOMATICALLY UPDATED
+      </div>
+    </section>
+  );
+}
