@@ -1,0 +1,374 @@
+
+.champ-dashboard {
+  position: relative;
+  margin-top: 55px;
+  padding: 26px;
+  overflow: hidden;
+  border: 1px solid #c6a56866;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #d9b66c16, transparent 55%),
+    linear-gradient(145deg, #151d2c, #090e18 75%);
+  box-shadow: 0 25px 65px #0008, inset 0 0 45px #d9b66c08;
+}
+
+.champ-dashboard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, #ffffff0b, transparent 35%, transparent 75%, #d9b66c08);
+}
+
+.champ-dashboard-heading,
+.champ-panel-top,
+.champ-standings-heading,
+.champ-progress-heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.champ-eyebrow {
+  color: #d9b66c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.champ-dashboard-heading h2 {
+  margin: 9px 0 5px;
+  color: #fff5df;
+  font-family: 'Sora', sans-serif;
+  font-size: clamp(22px, 4vw, 34px);
+  letter-spacing: -1.3px;
+}
+
+.champ-dashboard-heading p {
+  margin: 0;
+  color: #a6afc0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.champ-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 9px 12px;
+  border: 1px solid #80c69b55;
+  border-radius: 30px;
+  color: #a4e0b4;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.champ-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #80c69b;
+  box-shadow: 0 0 12px #80c69b;
+  animation: champPulse 1.8s infinite;
+}
+
+.champ-main-panel {
+  position: relative;
+  margin-top: 25px;
+  padding: 22px;
+  border: 1px solid #d9b66c35;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1b2638, #0c1320);
+}
+
+.champ-panel-top {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #ffffff18;
+}
+
+.champ-panel-top h3 {
+  margin: 8px 0 0;
+  color: #f4e4c1;
+  font-family: 'Sora', sans-serif;
+  font-size: 15px;
+  letter-spacing: .5px;
+}
+
+.champ-round {
+  flex-shrink: 0;
+  padding: 9px 12px;
+  border: 1px solid #d9b66c55;
+  color: #f1d49a;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.champ-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 22px 0;
+}
+
+.champ-stat {
+  min-width: 0;
+  padding: 16px 12px;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+  background: #080d18a8;
+}
+
+.champ-stat span {
+  display: block;
+  min-height: 25px;
+  color: #9ca8bb;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.1px;
+  line-height: 1.5;
+}
+
+.champ-stat strong {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: #f4d99e;
+  font-family: 'Sora', sans-serif;
+  font-size: clamp(22px, 3vw, 31px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.champ-stat strong small {
+  color: #8995a8;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+}
+
+.champ-countdown strong {
+  color: #fff0c5;
+  font-family: 'Inter', sans-serif;
+  font-size: clamp(17px, 2.3vw, 24px);
+  letter-spacing: .5px;
+}
+
+.champ-progress-heading {
+  margin-bottom: 10px;
+  color: #aeb8c8;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.champ-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #ffffff13;
+}
+
+.champ-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #98703b, #f5dca3, #d9b66c);
+  box-shadow: 0 0 14px #d9b66c66;
+  transition: width .5s ease;
+}
+
+.champ-winner {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #d9b66c66;
+  border-radius: 10px;
+  background: #d9b66c12;
+}
+
+.champ-winner > span {
+  color: #f5dca3;
+  font-size: 32px;
+}
+
+.champ-winner small,
+.champ-winner strong {
+  display: block;
+}
+
+.champ-winner small {
+  color: #b8a47e;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.champ-winner strong {
+  margin-top: 5px;
+  color: #ffe6ad;
+  font-family: 'Sora', sans-serif;
+  font-size: 19px;
+}
+
+.champ-standings {
+  position: relative;
+  margin-top: 25px;
+  border-top: 1px solid #ffffff20;
+}
+
+.champ-standings-heading {
+  padding: 15px 12px;
+  border-bottom: 1px solid #ffffff16;
+  color: #929daf;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.champ-standing-row {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px;
+  border-bottom: 1px solid #ffffff12;
+  transition: background .2s;
+}
+
+.champ-standing-row:hover {
+  background: #ffffff08;
+}
+
+.champ-standing-rank {
+  color: #d9b66c;
+  font-family: 'Sora', sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.champ-standing-row strong {
+  color: #eee9df;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.champ-standing-votes {
+  color: #f1d49a;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.champ-dashboard-foot {
+  position: relative;
+  padding-top: 18px;
+  color: #77859a;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  text-align: center;
+}
+
+@keyframes champPulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 12px #80c69b;
+  }
+  50% {
+    opacity: .4;
+    box-shadow: 0 0 3px #80c69b;
+  }
+}
+
+@media (max-width: 720px) {
+  .champ-dashboard {
+    margin-top: 38px;
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .champ-dashboard-heading {
+    align-items: flex-start;
+  }
+
+  .champ-dashboard-heading h2 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+
+  .champ-dashboard-heading p {
+    font-size: 11px;
+  }
+
+  .champ-live {
+    padding: 7px 8px;
+    font-size: 7px;
+    letter-spacing: .7px;
+  }
+
+  .champ-main-panel {
+    padding: 14px;
+  }
+
+  .champ-panel-top h3 {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .champ-round {
+    padding: 7px;
+    font-size: 8px;
+  }
+
+  .champ-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+    padding: 16px 0;
+  }
+
+  .champ-stat {
+    padding: 13px 10px;
+  }
+
+  .champ-stat span {
+    font-size: 7px;
+  }
+
+  .champ-stat strong {
+    font-size: 25px;
+  }
+
+  .champ-countdown strong {
+    font-size: 20px;
+  }
+
+  .champ-progress-heading {
+    font-size: 7px;
+    letter-spacing: .7px;
+  }
+
+  .champ-standing-row {
+    grid-template-columns: 32px 1fr auto;
+    gap: 9px;
+    padding: 13px 7px;
+  }
+
+  .champ-standing-row strong {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .champ-live i {
+    animation: none;
+  }
+
+  .champ-progress-fill {
+    transition: none;
+  }
+}
