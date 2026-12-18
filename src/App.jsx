@@ -5,6 +5,7 @@ import Arena3D from "./Arena3D.jsx";
 import EliminationAnnouncement from "./EliminationAnnouncement.jsx";
 import ActivityFeed from "./ActivityFeed.jsx";
 import GlobalParticipation from "./GlobalParticipation.jsx";
+import ChampionshipDashboard from "./ChampionshipDashboard.jsx";
 
 const factions = [
   { id: "christianity", name: "Christianity", symbol: "cross", color: "#d9b66c", tag: "THE CROSS" },
@@ -29,6 +30,11 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
 
+  const [participation, setParticipation] = useState({
+    totalVotes: 0,
+    totalCountries: 0
+  });
+
   async function loadData() {
     try {
       const response = await fetch("/api/factions", {
@@ -52,7 +58,11 @@ export default function App() {
       }).filter(Boolean);
 
       setVotes(merged);
-      setEliminated(Array.isArray(data.eliminatedFactions) ? data.eliminatedFactions : []);
+      setEliminated(
+        Array.isArray(data.eliminatedFactions)
+          ? data.eliminatedFactions
+          : []
+      );
       setChampion(data.latestChampion || null);
       setRound(data.round || null);
 
@@ -66,12 +76,40 @@ export default function App() {
     }
   }
 
+  async function loadParticipation() {
+    try {
+      const response = await fetch("/api/countries", {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error(`Participation API returned HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      if (data.success) {
+        setParticipation({
+          totalVotes: Number(data.totalVotes) || 0,
+          totalCountries: Number(data.totalCountries) || 0
+        });
+      }
+    } catch (error) {
+      console.error("Participation loading failed:", error);
+    }
+  }
+
   useEffect(() => {
     loadData();
+    loadParticipation();
   }, []);
 
   useEffect(() => {
-    const refresh = setInterval(loadData, 15000);
+    const refresh = setInterval(() => {
+      loadData();
+      loadParticipation();
+    }, 15000);
+
     return () => clearInterval(refresh);
   }, []);
 
@@ -87,7 +125,9 @@ export default function App() {
     ? Date.parse(`${round.ends_at.replace(" ", "T")}Z`)
     : null;
 
-  const remaining = endTime ? Math.max(0, Math.ceil((endTime - now) / 1000)) : null;
+  const remaining = endTime
+    ? Math.max(0, Math.ceil((endTime - now) / 1000))
+    : null;
 
   const clock = remaining === null
     ? "--:--:--"
@@ -121,16 +161,21 @@ export default function App() {
       try {
         data = JSON.parse(raw);
       } catch {
-        throw new Error(`Server returned HTTP ${response.status}: ${raw.slice(0, 200)}`);
+        throw new Error(
+          `Server returned HTTP ${response.status}: ${raw.slice(0, 200)}`
+        );
       }
 
       if (!response.ok) {
-        throw new Error(data.details || data.error || `HTTP ${response.status}`);
+        throw new Error(
+          data.details || data.error || `HTTP ${response.status}`
+        );
       }
 
       setSelected(name);
       setMessage("Your elimination choice has been recorded.");
       await loadData();
+      await loadParticipation();
     } catch (error) {
       setMessage("Submission error: " + error.message);
     } finally {
@@ -185,6 +230,15 @@ export default function App() {
         </div>
       </header>
 
+      <ChampionshipDashboard
+        round={round}
+        votes={votes}
+        totalGlobalVotes={participation.totalVotes}
+        totalCountries={participation.totalCountries}
+        champion={champion}
+        eliminated={eliminated}
+      />
+
       <section id="activity" className="section">
         <div className="section-top">
           <div>
@@ -214,7 +268,9 @@ export default function App() {
             <small className="kicker">01 / THE ELIMINATION GAME</small>
             <h2>The Arena</h2>
           </div>
-          <span className="round">{roundLabel} <i /> {round ? "LIVE" : "WAITING"}</span>
+          <span className="round">
+            {roundLabel} <i /> {round ? "LIVE" : "WAITING"}
+          </span>
         </div>
 
         <Arena3D
@@ -227,11 +283,20 @@ export default function App() {
 
         <div className="notice">
           <span>✦</span>
-          <p>Choose a faction for elimination in this fictional strategy game. Game outcomes are not real-world judgments or rankings of religions or their followers.</p>
+          <p>
+            Choose a faction for elimination in this fictional strategy game.
+            Game outcomes are not real-world judgments or rankings of religions
+            or their followers.
+          </p>
         </div>
 
-        {loading && <div className="confirmation">Connecting to the arena...</div>}
-        {message && <div className="confirmation" role="status">{message}</div>}
+        {loading && (
+          <div className="confirmation">Connecting to the arena...</div>
+        )}
+
+        {message && (
+          <div className="confirmation" role="status">{message}</div>
+        )}
 
         {selected && (
           <div className="confirmation">
@@ -254,7 +319,9 @@ export default function App() {
         <div className="ranking-list">
           {sorted.map((f, i) => (
             <div className="ranking-row" key={f.id}>
-              <span className="rank-number">{String(i + 1).padStart(2, "0")}</span>
+              <span className="rank-number">
+                {String(i + 1).padStart(2, "0")}
+              </span>
               <div className="rank-emblem">{f.name}</div>
               <strong>{f.name}</strong>
               <span className="rank-votes">{f.votes.toLocaleString()}</span>
@@ -270,15 +337,21 @@ export default function App() {
               <small className="kicker">04 / ELIMINATION HISTORY</small>
               <h2>Eliminated Factions</h2>
             </div>
-            <span className="round">{eliminated.length} ELIMINATED</span>
+            <span className="round">
+              {eliminated.length} ELIMINATED
+            </span>
           </div>
 
           <div className="ranking-list">
             {eliminated.map((item, index) => (
               <div className="ranking-row" key={item.id}>
-                <span className="rank-number">{String(index + 1).padStart(2, "0")}</span>
+                <span className="rank-number">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <strong>{item.name}</strong>
-                <span className="rank-votes">ROUND {String(item.round_number).padStart(2, "0")}</span>
+                <span className="rank-votes">
+                  ROUND {String(item.round_number).padStart(2, "0")}
+                </span>
               </div>
             ))}
           </div>
