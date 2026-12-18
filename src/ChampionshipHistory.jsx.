@@ -8,36 +8,45 @@ export default function ChampionshipHistory() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(null);
 
-  async function loadHistory() {
-    try {
-      const response = await fetch("/api/championships", {
-        cache: "no-store"
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (!data.success || !Array.isArray(data.championships)) {
-        throw new Error("Invalid championship history");
-      }
-
-      setChampionships(data.championships);
-      setError("");
-    } catch (err) {
-      setError("Championship history is temporarily unavailable.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    loadHistory();
+    let active = true;
 
+    async function loadHistory() {
+      try {
+        const response = await fetch("/api/championships", {
+          cache: "no-store"
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (!data.success || !Array.isArray(data.championships)) {
+          throw new Error("Invalid championship history");
+        }
+
+        if (active) {
+          setChampionships(data.championships);
+          setError("");
+        }
+      } catch {
+        if (active) {
+          setError("Championship history is temporarily unavailable.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadHistory();
     const refresh = setInterval(loadHistory, 60000);
-    return () => clearInterval(refresh);
+
+    return () => {
+      active = false;
+      clearInterval(refresh);
+    };
   }, []);
 
   function formatDate(value) {
